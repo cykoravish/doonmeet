@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const legalRoutes = ["/privacy", "/terms", "/refund-policy", "/grievance"].map((route) => ({
+  const legalRoutes = ["/contact", "/privacy", "/terms", "/refund-policy", "/grievance"].map((route) => ({
     url: `${base}${route}`,
     changeFrequency: "yearly" as const,
     priority: 0.3,

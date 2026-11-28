@@ -70,7 +70,7 @@ export default async function SupportPage() {
           Refund Policy
         </Link>
         ). Questions?{" "}
-        <Link href="/grievance" className="font-semibold underline">
+        <Link href="/contact?topic=payment&from=support" className="font-semibold underline">
           Contact us
         </Link>
         .

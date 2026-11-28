@@ -9,6 +9,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  Scale,
   Shield,
   Coffee,
   UserRound,
@@ -196,7 +197,8 @@ export default function MobileDrawer({ user, supportEnabled = false }: MobileDra
                 )}
                 <DrawerLink href="/privacy" icon={<Shield size={20} />} label="Privacy Policy" onClick={close} />
                 <DrawerLink href="/terms" icon={<FileText size={20} />} label="Terms of Service" onClick={close} />
-                <DrawerLink href="/grievance" icon={<LifeBuoy size={20} />} label="Report a problem" onClick={close} />
+                <DrawerLink href="/contact" icon={<LifeBuoy size={20} />} label="Contact us" onClick={close} />
+                <DrawerLink href="/grievance" icon={<Scale size={20} />} label="Grievance Redressal" onClick={close} />
               </DrawerSection>
 
               {user && (

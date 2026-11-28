@@ -116,6 +116,13 @@ export const reportLimiter = rateLimit({
   max: 10,
 });
 
+// Contact form — nobody needs more than a few messages an hour.
+export const contactLimiter = rateLimit({
+  keyPrefix: "contact",
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5,
+});
+
 // Payments — creating orders / verifying payments.
 export const paymentLimiter = rateLimit({
   keyPrefix: "payment",
