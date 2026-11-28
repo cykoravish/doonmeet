@@ -38,7 +38,17 @@ async function sendAndLog(params: {
 }): Promise<void> {
   const { to, subject, html, type, recipientId, replyTo } = params;
   try {
-    await resend.emails.send({ from: FROM, to, subject, html, ...(replyTo ? { replyTo } : {}) });
+    // Resend reports most failures (bad key, rate limit, rejected address) in
+    // the result instead of throwing — treat those as failures too, or they'd
+    // be logged as "sent". Every caller already handles a thrown error.
+    const { error } = await resend.emails.send({
+      from: FROM,
+      to,
+      subject,
+      html,
+      ...(replyTo ? { replyTo } : {}),
+    });
+    if (error) throw new Error(`Resend: ${error.message}`);
     await connectDB();
     await EmailLog.create({
       recipient: recipientId ?? null,

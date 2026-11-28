@@ -1,11 +1,7 @@
 import { z } from "zod";
+import { personName } from "./shared";
 export const updateProfileSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(50, "Name cannot exceed 50 characters")
-    .regex(/^[a-zA-Z\s]+$/, "Name can only contain letters and spaces")
-    .optional(),
+  name: personName.optional(),
   bio: z.string().max(300, "Bio cannot exceed 300 characters").optional(),
   gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional().nullable(),
   address: z.string().max(100, "Address cannot exceed 100 characters").optional(),
