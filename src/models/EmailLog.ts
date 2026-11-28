@@ -8,7 +8,9 @@ export type EmailType =
   | "admin_manual"
   | "post_comment"
   | "global_chat_message"
-  | "user_report";
+  | "user_report"
+  | "contact_message"
+  | "contact_ack";
 
 export interface IEmailLog extends Document {
   recipient: mongoose.Types.ObjectId | null;
@@ -35,6 +37,8 @@ const EmailLogSchema = new Schema<IEmailLog>(
         "post_comment",
         "global_chat_message",
         "user_report",
+        "contact_message",
+        "contact_ack",
       ],
       required: true,
     },

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { GRIEVANCE_OFFICER } from "@/lib/legal";
 import { buttonClasses } from "@/components/ui/Button";
 
@@ -69,9 +70,14 @@ export function LegalContact() {
       <p className="mb-4 text-[15px] text-muted">
         Reach out and we&apos;ll get back to you — usually within a few days.
       </p>
-      <a href={`mailto:${GRIEVANCE_OFFICER.email}`} className={buttonClasses("primary", "md")}>
-        {GRIEVANCE_OFFICER.email}
-      </a>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <Link href="/contact" className={buttonClasses("primary", "md")}>
+          Send us a message
+        </Link>
+        <a href={`mailto:${GRIEVANCE_OFFICER.email}`} className={buttonClasses("secondary", "md", "break-all")}>
+          {GRIEVANCE_OFFICER.email}
+        </a>
+      </div>
     </div>
   );
 }

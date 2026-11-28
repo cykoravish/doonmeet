@@ -25,6 +25,7 @@ const links = {
     { label: "Profile", href: "/profile" },
   ],
   Legal: [
+    { label: "Contact us", href: "/contact" },
     { label: "Privacy Policy", href: "/privacy" },
     { label: "Terms of Service", href: "/terms" },
     { label: "Refund & Cancellation", href: "/refund-policy" },

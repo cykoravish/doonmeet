@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { connectDB } from "@/lib/db";
 import { EmailLog, EmailType } from "@/models/EmailLog";
 import { User } from "@/models/User";
+import { GRIEVANCE_TIMELINES } from "@/lib/legal";
 
 const DM_EMAIL_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour
 const GLOBAL_CHAT_EMAIL_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
@@ -32,10 +33,12 @@ async function sendAndLog(params: {
   html: string;
   type: EmailType;
   recipientId?: string | null;
+  /** Where "Reply" in the recipient's mail app goes (default: the From address). */
+  replyTo?: string;
 }): Promise<void> {
-  const { to, subject, html, type, recipientId } = params;
+  const { to, subject, html, type, recipientId, replyTo } = params;
   try {
-    await resend.emails.send({ from: FROM, to, subject, html });
+    await resend.emails.send({ from: FROM, to, subject, html, ...(replyTo ? { replyTo } : {}) });
     await connectDB();
     await EmailLog.create({
       recipient: recipientId ?? null,
@@ -388,6 +391,85 @@ export async function sendUserReportEmail(report: {
             : ""
         }
         <p style="color:#888;margin-top:24px;font-size:13px">Reports against this user in the last 24h (different people): ${report.distinctReporters24h}</p>
+      </div>
+    `,
+  });
+}
+
+// -------------------------------------------------------
+// Contact form (/contact)
+// -------------------------------------------------------
+
+/** Where the Inbox lives in the admin dashboard (linked from the alert). */
+const ADMIN_INBOX_URL = "https://admin.doonmeet.in/inbox";
+
+/**
+ * Alert to the admin for every contact-form message. "Reply" in the mail app
+ * goes straight to the sender. Everything the sender typed is escaped.
+ */
+export async function sendContactAlertEmail(msg: {
+  reference: string;
+  topicLabel: string;
+  name: string | null;
+  email: string;
+  message: string;
+  userId: string | null;
+  source: string | null;
+}): Promise<void> {
+  const who = escapeHtml(msg.name || msg.email);
+  const account = msg.userId
+    ? ` · <a href="${APP_URL}/users/${msg.userId}">DoonMeet profile</a>`
+    : " · not logged in";
+  await sendAndLog({
+    to: ADMIN_EMAIL,
+    replyTo: msg.email,
+    type: "contact_message",
+    subject: `[Contact ${msg.reference}] ${msg.topicLabel} — ${msg.name || msg.email}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:auto">
+        <h2 style="color:#2d6a4f">New message from the contact form</h2>
+        <p><strong>From:</strong> ${who} &lt;${escapeHtml(msg.email)}&gt;${account}</p>
+        <p><strong>About:</strong> ${escapeHtml(msg.topicLabel)}${msg.source ? ` · sent from /${escapeHtml(msg.source)}` : ""}</p>
+        <p style="background:#f5f5f5;border-radius:8px;padding:12px 16px;color:#333;white-space:pre-wrap">${escapeHtml(msg.message)}</p>
+        <p style="color:#555">Hit <strong>Reply</strong> to answer by email. It's also in the dashboard: <a href="${ADMIN_INBOX_URL}">Inbox</a>.</p>
+        <p style="color:#888;margin-top:24px;font-size:13px">Reference ${msg.reference}</p>
+      </div>
+    `,
+  });
+}
+
+/**
+ * "We got your message" to the sender. Confirms receipt (complaints must be
+ * acknowledged within 24 hours — src/lib/legal.ts). Deliberately never
+ * repeats what they wrote, so the form can't be used to send spam to others.
+ */
+export async function sendContactAckEmail(msg: {
+  to: string;
+  name: string | null;
+  reference: string;
+  topic: string;
+  topicLabel: string;
+  userId: string | null;
+}): Promise<void> {
+  const hi = msg.name ? `Hi ${escapeHtml(msg.name)},` : "Hi,";
+  const complaint =
+    msg.topic === "complaint"
+      ? `<p>As this is a complaint, we'll look into it and aim to resolve it within ${GRIEVANCE_TIMELINES.resolveDays} days. Our <a href="${APP_URL}/grievance">Grievance Redressal</a> page explains what happens next.</p>`
+      : "";
+  await sendAndLog({
+    to: msg.to,
+    recipientId: msg.userId,
+    replyTo: ADMIN_EMAIL,
+    type: "contact_ack",
+    subject: `We got your message (${msg.reference})`,
+    html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:auto">
+        <h2 style="color:#2d6a4f">We got your message ✅</h2>
+        <p>${hi}</p>
+        <p>Thanks for writing to DoonMeet. Your message about <strong>${escapeHtml(msg.topicLabel)}</strong> has reached us, and we'll reply to this email address — usually within a few days.</p>
+        ${complaint}
+        <p>Your reference: <strong>${msg.reference}</strong>. Want to add something? Just reply to this email.</p>
+        <p style="color:#888;margin-top:24px;font-size:13px">If you didn't contact DoonMeet, you can ignore this email.</p>
       </div>
     `,
   });

@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
   path: "/grievance",
 });
 
-const LAST_UPDATED = "20 November 2026";
+const LAST_UPDATED = "28 November 2026";
 
 const TOC = [
   { id: "officer", number: "01", label: "Grievance Officer" },
@@ -82,7 +82,12 @@ export default function GrievancePage() {
 
       <LegalSection id="how-to-complain" number="03" title="How to file a complaint">
         <p>
-          You can also email the Grievance Officer at{" "}
+          The easiest way is our{" "}
+          <Link href="/contact?topic=complaint&from=grievance" className="font-semibold text-primary-fg underline">
+            contact form
+          </Link>{" "}
+          (choose &quot;Complaint&quot;) — you get a reference number and an email confirming we received it. You can
+          also email the Grievance Officer at{" "}
           <a href={`mailto:${GRIEVANCE_OFFICER.email}`} className="font-semibold text-primary-fg underline">
             {GRIEVANCE_OFFICER.email}
           </a>
