@@ -6,22 +6,24 @@ import { connectDB } from "@/lib/db";
 import { PushSubscription } from "@/models/PushSubscription";
 import { withAuth, AuthenticatedRequest } from "@/middleware/auth";
 import { generalLimiter } from "@/middleware/rateLimit";
+import { validateBody } from "@/middleware/validate";
+import { pushSubscribeSchema, pushUnsubscribeSchema } from "@/validations/push";
+import { pushEndpointHost } from "@/lib/pushEndpoint";
 
 export const POST = withAuth(async (req: AuthenticatedRequest) => {
   const limited: NextResponse | null = generalLimiter(req, String(req.user._id));
   if (limited) return limited;
 
+  // Only real browser push services (src/lib/pushEndpoint.ts) — the server
+  // sends a request to this URL for every notification.
+  const result = await validateBody(req, pushSubscribeSchema);
+  if (result instanceof NextResponse) {
+    console.warn("[POST /push/subscribe] Rejected subscription for user", String(req.user._id));
+    return result;
+  }
+  const { endpoint, keys } = result.data;
+
   try {
-    const body = await req.json();
-    const { endpoint, keys } = body ?? {};
-
-    if (!endpoint || !keys?.p256dh || !keys?.auth) {
-      return NextResponse.json(
-        { success: false, message: "Invalid subscription payload." },
-        { status: 400 }
-      );
-    }
-
     await connectDB();
 
     // Upsert by endpoint — if this exact browser subscription already
@@ -39,7 +41,7 @@ export const POST = withAuth(async (req: AuthenticatedRequest) => {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("[POST /push/subscribe] Error:", error);
+    console.error(`[POST /push/subscribe] Error (${pushEndpointHost(endpoint)}):`, error);
     return NextResponse.json(
       { success: false, message: "Failed to save subscription." },
       { status: 500 }
@@ -48,14 +50,11 @@ export const POST = withAuth(async (req: AuthenticatedRequest) => {
 });
 
 export const DELETE = withAuth(async (req: AuthenticatedRequest) => {
+  const result = await validateBody(req, pushUnsubscribeSchema);
+  if (result instanceof NextResponse) return result;
+  const { endpoint } = result.data;
+
   try {
-    const body = await req.json().catch(() => ({}));
-    const { endpoint } = body ?? {};
-
-    if (!endpoint) {
-      return NextResponse.json({ success: false, message: "endpoint is required." }, { status: 400 });
-    }
-
     await connectDB();
     // Scoped to the current user so one user can't delete another's subscription.
     await PushSubscription.deleteOne({ endpoint, user: req.user._id });

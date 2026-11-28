@@ -49,12 +49,7 @@ export const POST = withAuth(async (req: AuthenticatedRequest) => {
 
     const existingUser = await User.findById(req.user._id).select("bannerPublicId");
 
-    if (existingUser?.bannerPublicId) {
-      await cloudinary.uploader
-        .destroy(existingUser.bannerPublicId)
-        .catch((err) => console.error("[banner] Failed to delete old banner:", err));
-    }
-
+    // Upload FIRST: if it fails, the current cover photo is untouched.
     const uploadResult = await new Promise<{ secure_url: string; public_id: string }>(
       (resolve, reject) => {
         cloudinary.uploader
@@ -75,14 +70,29 @@ export const POST = withAuth(async (req: AuthenticatedRequest) => {
       }
     );
 
-    const updated = await User.findByIdAndUpdate(
-      req.user._id,
-      {
-        bannerImage: uploadResult.secure_url,
-        bannerPublicId: uploadResult.public_id,
-      },
-      { returnDocument: "after", select: "bannerImage bannerPublicId" }
-    ).lean();
+    let updated;
+    try {
+      updated = await User.findByIdAndUpdate(
+        req.user._id,
+        {
+          bannerImage: uploadResult.secure_url,
+          bannerPublicId: uploadResult.public_id,
+        },
+        { returnDocument: "after", select: "bannerImage bannerPublicId" }
+      ).lean();
+    } catch (err) {
+      // Not saved — don't leave the new upload orphaned in Cloudinary.
+      await cloudinary.uploader.destroy(uploadResult.public_id).catch(() => {});
+      throw err;
+    }
+
+    // Only now that the new cover is saved, remove the old one (best effort).
+    const oldPublicId = existingUser?.bannerPublicId;
+    if (oldPublicId && oldPublicId !== uploadResult.public_id) {
+      await cloudinary.uploader
+        .destroy(oldPublicId)
+        .catch((err) => console.error("[banner] Failed to delete old banner:", err));
+    }
 
     return NextResponse.json(
       {

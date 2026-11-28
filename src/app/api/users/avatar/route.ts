@@ -52,14 +52,8 @@ export const POST = withAuth(async (req: AuthenticatedRequest) => {
 
     const existingUser = await User.findById(req.user._id).select("avatarPublicId");
 
-    // Delete old avatar from Cloudinary before uploading new one
-    if (existingUser?.avatarPublicId) {
-      await cloudinary.uploader
-        .destroy(existingUser.avatarPublicId)
-        .catch((err) => console.error("[avatar] Failed to delete old avatar:", err));
-    }
-
-    // Upload to Cloudinary
+    // Upload FIRST: if it fails, the current photo is untouched. (Deleting the
+    // old one first left a broken profile photo whenever the upload failed.)
     const uploadResult = await new Promise<{ secure_url: string; public_id: string }>(
       (resolve, reject) => {
         cloudinary.uploader
@@ -81,14 +75,29 @@ export const POST = withAuth(async (req: AuthenticatedRequest) => {
     );
 
     // Save new avatar URL and public_id to user
-    const updated = await User.findByIdAndUpdate(
-      req.user._id,
-      {
-        avatar: uploadResult.secure_url,
-        avatarPublicId: uploadResult.public_id,
-      },
-      { returnDocument: "after", select: "avatar avatarPublicId" }
-    ).lean();
+    let updated;
+    try {
+      updated = await User.findByIdAndUpdate(
+        req.user._id,
+        {
+          avatar: uploadResult.secure_url,
+          avatarPublicId: uploadResult.public_id,
+        },
+        { returnDocument: "after", select: "avatar avatarPublicId" }
+      ).lean();
+    } catch (err) {
+      // Not saved — don't leave the new upload orphaned in Cloudinary.
+      await cloudinary.uploader.destroy(uploadResult.public_id).catch(() => {});
+      throw err;
+    }
+
+    // Only now that the new photo is saved, remove the old one (best effort).
+    const oldPublicId = existingUser?.avatarPublicId;
+    if (oldPublicId && oldPublicId !== uploadResult.public_id) {
+      await cloudinary.uploader
+        .destroy(oldPublicId)
+        .catch((err) => console.error("[avatar] Failed to delete old avatar:", err));
+    }
 
     return NextResponse.json(
       {

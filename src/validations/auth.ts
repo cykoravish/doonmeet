@@ -1,11 +1,8 @@
 import { z } from "zod";
+import { personName } from "./shared";
 
 export const signupSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(50, "Name cannot exceed 50 characters")
-    .regex(/^[a-zA-Z\s]+$/, "Name can only contain letters and spaces"),
+  name: personName,
   email: z.string().email("Invalid email address").max(100, "Email too long").toLowerCase(),
   password: z
     .string()
