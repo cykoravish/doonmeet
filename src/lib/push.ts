@@ -3,6 +3,7 @@
 import webpush from "web-push";
 import { connectDB } from "@/lib/db";
 import { PushSubscription } from "@/models/PushSubscription";
+import { isAllowedPushEndpoint, pushEndpointHost } from "@/lib/pushEndpoint";
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY ?? "";
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY ?? "";
@@ -34,6 +35,12 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
 
     await Promise.all(
       subs.map(async (sub) => {
+        // Never send to anything but a real push service — a subscription
+        // saved before that check existed could point anywhere (SSRF).
+        if (!isAllowedPushEndpoint(sub.endpoint)) {
+          console.warn(`[push] Skipped subscription ${sub._id}: not a known push service (${pushEndpointHost(sub.endpoint)})`);
+          return;
+        }
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: sub.keys },
