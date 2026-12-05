@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Bell,
+  BookOpen,
   CalendarDays,
   FileText,
   LifeBuoy,
@@ -173,6 +174,7 @@ export default function MobileDrawer({ user, supportEnabled = false }: MobileDra
                 <DrawerLink href="/events" icon={<CalendarDays size={20} />} label="Events" onClick={close} />
                 <DrawerLink href="/communities" icon={<Users size={20} />} label="Communities" onClick={close} />
                 <DrawerLink href="/places" icon={<MapPin size={20} />} label="Places" onClick={close} />
+                <DrawerLink href="/blog" icon={<BookOpen size={20} />} label="Blog" onClick={close} />
               </DrawerSection>
 
               <DrawerSection title="Account">

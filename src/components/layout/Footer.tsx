@@ -15,6 +15,7 @@ const links = {
       href: `/dehradun/${l.slug}`,
     })),
     { label: "Places to Visit", href: "/places" },
+    { label: "Dehradun Blog", href: "/blog" },
   ],
   Explore: [
     { label: "Posts", href: "/posts" },
