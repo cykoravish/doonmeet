@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { CircleCheck, Clock, XCircle } from "lucide-react";
+import { ArrowUpRight, CircleCheck, Clock, XCircle } from "lucide-react";
 import { settleSupportOrder, type SupportStatus } from "@/lib/support";
 import { supportOrderIdSchema } from "@/validations/support";
 import { noIndexMetadata } from "@/lib/seo";
 import { buttonClasses } from "@/components/ui/Button";
 import ThanksAutoCheck from "@/components/support/ThanksAutoCheck";
+import InstagramLink from "@/components/social/InstagramLink";
+import InstagramGlyph from "@/components/social/InstagramGlyph";
+import { INSTAGRAM } from "@/lib/social";
 
 export const metadata = noIndexMetadata("Thank you");
 
@@ -68,6 +71,25 @@ export default async function SupportThanksPage({
           {status === "paid" ? (badge ? "See your badge" : "Back to DoonMeet") : "Back to Support"}
         </Link>
       </div>
+      {/* Supporters are our biggest fans: invite them to follow along. */}
+      {status === "paid" && (
+        <InstagramLink
+          placement="support_thanks"
+          className="mt-8 flex w-full items-center gap-3 rounded-[20px] border border-border bg-surface p-3.5 text-left transition-colors hover:border-primary-fg"
+        >
+          <span
+            className="bg-instagram flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-white"
+            aria-hidden="true"
+          >
+            <InstagramGlyph size={22} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-text">See what your chai builds ☕</span>
+            <span className="block text-sm text-muted">Follow {INSTAGRAM.label} on Instagram for updates</span>
+          </span>
+          <ArrowUpRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+        </InstagramLink>
+      )}
     </div>
   );
 }

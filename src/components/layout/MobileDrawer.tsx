@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowUpRight,
   Bell,
   CalendarDays,
   FileText,
@@ -25,6 +26,9 @@ import ThemeToggle from "../theme/theme-toggle";
 import Avatar from "@/components/ui/Avatar";
 import IconButton from "@/components/ui/IconButton";
 import { buttonClasses } from "@/components/ui/Button";
+import InstagramLink from "@/components/social/InstagramLink";
+import InstagramGlyph from "@/components/social/InstagramGlyph";
+import { INSTAGRAM } from "@/lib/social";
 
 const TRANSITION_MS = 200;
 
@@ -192,6 +196,24 @@ export default function MobileDrawer({ user, supportEnabled = false }: MobileDra
               </DrawerSection>
 
               <DrawerSection title="About">
+                {/* The only colourful icon in the menu, so it gets noticed without shouting. */}
+                <InstagramLink
+                  placement="drawer"
+                  onClick={close}
+                  className="flex min-h-14 items-center gap-3 rounded-[14px] px-3 transition-colors hover:bg-surface-2"
+                >
+                  <span
+                    className="bg-instagram -ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] text-white"
+                    aria-hidden="true"
+                  >
+                    <InstagramGlyph size={16} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-medium text-text">Follow us on Instagram</span>
+                    <span className="block text-[13px] font-semibold text-primary-fg">{INSTAGRAM.label}</span>
+                  </span>
+                  <ArrowUpRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                </InstagramLink>
                 {supportEnabled && (
                   <DrawerLink href="/support" icon={<Coffee size={20} />} label="Support DoonMeet" onClick={close} />
                 )}

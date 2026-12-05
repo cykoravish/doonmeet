@@ -144,6 +144,13 @@
   display: none;
 }
 
+/* Instagram's brand gradient, for the small Instagram glyph tile only
+   (components/social). A brand asset, so it's the same in both themes and
+   lives here rather than as hex in components. Static: never animate it. */
+.bg-instagram {
+  background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
+}
+
 /* ============================================================
    Motion — deliberately minimal so low-end phones stay smooth.
    Only short opacity/transform animations (GPU-cheap). No

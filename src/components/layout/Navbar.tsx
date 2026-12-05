@@ -9,6 +9,9 @@ import Logo from "./get-logo/Logo";
 import Avatar from "@/components/ui/Avatar";
 import { buttonClasses } from "@/components/ui/Button";
 import { NotificationsProvider } from "@/providers/notifications-provider";
+import InstagramLink from "@/components/social/InstagramLink";
+import InstagramGlyph from "@/components/social/InstagramGlyph";
+import { INSTAGRAM } from "@/lib/social";
 
 interface NavbarProps {
   user: NavUser | null;
@@ -32,6 +35,14 @@ export default function Navbar({ user }: NavbarProps) {
 
           {/* Desktop actions */}
           <div className="ml-auto hidden items-center gap-2 md:flex">
+            <InstagramLink
+              placement="navbar"
+              title={`Follow ${INSTAGRAM.label} on Instagram`}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-surface-2 text-text transition-colors hover:bg-border"
+            >
+              <InstagramGlyph size={20} />
+              <span className="sr-only">DoonMeet on Instagram, {INSTAGRAM.label}</span>
+            </InstagramLink>
             <ThemeToggle />
             {user ? (
               <>

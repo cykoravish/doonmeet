@@ -2,6 +2,9 @@ import Link from "next/link";
 import Logo from "./get-logo/Logo";
 import { isSupportEnabled } from "@/lib/support";
 import { getAllCategoryLandings } from "@/data/categoryLandings";
+import InstagramLink from "@/components/social/InstagramLink";
+import InstagramGlyph from "@/components/social/InstagramGlyph";
+import { INSTAGRAM } from "@/lib/social";
 
 const links = {
   // Local landing pages — linked from every page so people (and search
@@ -45,6 +48,15 @@ export default function Footer() {
               Dehradun&apos;s own social platform. Connect with locals, discover events and explore
               the Doon Valley together.
             </p>
+            <InstagramLink
+              placement="footer"
+              className="mb-4 inline-flex h-11 items-center gap-2.5 rounded-full border border-border bg-background pr-4 pl-1.5 text-sm font-semibold text-text transition-colors hover:border-primary-fg"
+            >
+              <span className="bg-instagram flex h-8 w-8 items-center justify-center rounded-full text-white" aria-hidden="true">
+                <InstagramGlyph size={16} />
+              </span>
+              Follow {INSTAGRAM.label}
+            </InstagramLink>
             <p className="text-[13px] text-muted">© {new Date().getFullYear()} DoonMeet · doonmeet.in</p>
           </div>
 

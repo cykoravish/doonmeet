@@ -153,6 +153,7 @@ exist in `globals.css` — reuse them. Everything respects `prefers-reduced-moti
 | Sponsored-post price/days | `src/lib/promotionPlans.ts` labels — never hardcode "₹49" or "7 days" |
 | Grievance officer, timelines | `src/lib/legal.ts` |
 | Metadata / JSON-LD | `pageMetadata()`, `noIndexMetadata()`, `breadcrumbJsonLd()` (`src/lib/seo.ts`) + `components/seo/JsonLd` |
+| Instagram (@doon.meet) | Handle/URLs in `src/lib/social.ts`. Links only via `social/InstagramLink` with a `placement` (GA `instagram_click` + stops the nudge); glyph = `social/InstagramGlyph` (lucide has no brand icons), tile colour = `.bg-instagram`. Pop-up rules live in `social/InstagramNudge` — add new form/payment routes to its quiet list |
 
 React Compiler lint rules to respect: nothing impure in render (`Date.now()`,
 `Math.random()` → move to an effect/handler or the server), never define or call a
