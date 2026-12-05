@@ -4,9 +4,9 @@ import { getSessionUser } from "@/lib/getSessionUser";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Dehradun Chat — Talk to People Nearby",
+  title: "Dehradun Chat Room: Talk to People Nearby",
   description:
-    "Join DoonMeet's public chat room to talk with people across Dehradun, or message someone one-on-one. Free to join.",
+    "Join DoonMeet's free public chat room to talk with people across Dehradun, or message someone one-on-one. No app needed.",
   path: "/chat",
   keywords: ["Dehradun chat", "chat with people in Dehradun", "meet people in Dehradun"],
 });

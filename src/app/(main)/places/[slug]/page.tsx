@@ -8,7 +8,10 @@ import { mapsSearchUrl } from "@/lib/dates";
 import PlaceReviews from "@/components/places/PlaceReviews";
 import BackLink from "@/components/shared/BackLink";
 import JsonLd from "@/components/seo/JsonLd";
-import { absoluteUrl, breadcrumbJsonLd, pageMetadata, truncate } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
+import { getPlaceSeoText } from "@/data/placeSeo";
+import { getPlaceGuide } from "@/data/placeGuides";
+import PlaceGuide from "@/components/places/PlaceGuide";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -16,9 +19,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   if (!place) return { title: "Place Not Found", robots: { index: false, follow: false } };
 
+  const seo = getPlaceSeoText(slug, place);
   return pageMetadata({
-    title: `${place.title as string}, Dehradun — Guide & Reviews`,
-    description: truncate(place.shortDescription as string),
+    title: seo.title,
+    description: seo.description,
     path: `/places/${slug}`,
     image: place.image as string,
   });
@@ -51,14 +55,13 @@ export default async function PlaceDetailPage({ params }: { params: Promise<{ sl
       addressRegion: "Uttarakhand",
       addressCountry: "IN",
     },
-    ...(place.rating && {
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: place.rating,
-        reviewCount: place.reviewCount,
-      },
-    }),
+    // No aggregateRating here: Google's review snippets don't support
+    // TouristAttraction, and Search Console flagged it as invalid
+    // ("Invalid object type for field <parent_node>"). Ratings still show on
+    // the page itself.
   };
+
+  const guide = getPlaceGuide(slug);
 
   const facts = [
     { icon: MapPin, label: "How to reach", value: place.howToReach },
@@ -76,6 +79,19 @@ export default async function PlaceDetailPage({ params }: { params: Promise<{ sl
             { name: "Places", path: "/places" },
             { name: place.title, path: `/places/${slug}` },
           ]),
+          ...(guide
+            ? [
+                {
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: guide.faqs.map((f) => ({
+                    "@type": "Question",
+                    name: f.q,
+                    acceptedAnswer: { "@type": "Answer", text: f.a },
+                  })),
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -188,6 +204,8 @@ export default async function PlaceDetailPage({ params }: { params: Promise<{ sl
               </ul>
             </section>
           )}
+
+          {guide && <PlaceGuide guide={guide} />}
 
           <section aria-labelledby="place-reviews-title">
             <h2 id="place-reviews-title" className="mb-3 text-xl font-extrabold">
