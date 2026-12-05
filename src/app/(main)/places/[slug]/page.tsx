@@ -14,6 +14,7 @@ import { getPlaceSeoText } from "@/data/placeSeo";
 import { getPlaceGuide } from "@/data/placeGuides";
 import PlaceGuide from "@/components/places/PlaceGuide";
 import RelatedPlaces from "@/components/places/RelatedPlaces";
+import ShareButton from "@/components/events/ShareButton";
 import { getPostsLinkingTo } from "@/data/blog";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -180,6 +181,7 @@ export default async function PlaceDetailPage({ params }: { params: Promise<{ sl
               Open in Google Maps
               <ExternalLink size={15} aria-hidden="true" />
             </a>
+            <ShareButton title={place.title} url={absoluteUrl(`/places/${slug}`)} label="Share this place" />
           </div>
         </aside>
 

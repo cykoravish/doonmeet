@@ -1,6 +1,13 @@
 import { z } from "zod";
+import { isSolicitation, SOLICITATION_MESSAGE } from "@/lib/contentFilter";
 
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid ID format");
+
+/**
+ * For public text fields: `.refine(...noAdultAds)` rejects escort /
+ * adult-service ads (see src/lib/contentFilter.ts).
+ */
+export const noAdultAds = [(value: string) => !isSolicitation(value), { message: SOLICITATION_MESSAGE }] as const;
 
 export const paginationSchema = z.object({
   cursor: z.string().optional(),
@@ -30,4 +37,6 @@ export const personName = z
     /^\p{L}[\p{L}\p{M}‌‍\s.'’-]*$/u,
     "Name can only use letters (any language), spaces and . ' -"
   )
+  // Names show up everywhere (chat, posts), so spam ads can't hide here either.
+  .refine(...noAdultAds)
   .transform((name) => name.replace(/\s+/g, " "));

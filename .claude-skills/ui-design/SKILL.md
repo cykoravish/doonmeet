@@ -75,7 +75,8 @@ Icons: `lucide-react` only (no emoji as icons). Inline icons 16–20px, nav icon
 | `shared/UserLink` | Name/avatar link to a profile |
 | `safety/SafetySheet` | Report / Block bottom sheet (modes `report` / `block`); `safety/ProfileSafetyMenu` on profiles |
 | `promotions/PromoteButton` | Starts the Razorpay checkout for a sponsored post |
-| `events/ShareButton` | Native share sheet with copy-link fallback (`variant` compact/block) |
+| `events/ShareButton` | Native share sheet with copy-link fallback (`variant` compact/block). Also on blog posts (pill under the byline + "Share this guide") and place pages ("Share this place") |
+| `chat/ChatAbout` | Server-rendered rules / about / FAQ card at the top of the public chat (a `<details>`; collapsed it's the one-line rules card). `/chat` passes it down through `ChatTabs` → `ChatRoom` as the `about` prop and builds its FAQPage schema from `CHAT_FAQS` |
 | `layout/CreateSheet` | The bottom-nav **+ Create** sheet — add new "create" entry points here |
 
 ## 3. Mobile-first layout
@@ -147,7 +148,10 @@ exist in `globals.css` — reuse them. Everything respects `prefers-reduced-moti
 | Need | Use |
 |---|---|
 | Real-time (Socket.IO) | `useSocket(userId)` + `onConnected(socket, join)` from `src/lib/socket-client.ts` — one shared connection per tab. Never call `io()` directly; on cleanup remove only your own handlers (`socket.off(event, handler)`) and leave the rooms you joined |
-| Event / IST dates | `src/lib/dates.ts` — `eventDay`, `eventMonth`, `eventWeekday`, `eventShortDate`, `eventLongDate`, `eventTime`. Never `toLocaleString()` without a time zone (the server runs in UTC) |
+| Event / IST dates | `src/lib/dates.ts` — `eventDay`, `eventMonth`, `eventWeekday`, `eventShortDate`, `eventLongDate`, `eventTime`. Never `toLocaleString()` without a time zone (the server runs in UTC). Intl formatters are slow to build on cheap phones: create them lazily and reuse them (see `dates.ts`, `chat/chatUtils.ts`), never one per list item |
+| Spam / adult-ad filter | `src/lib/contentFilter.ts` (`isSolicitation`). Public text fields in zod schemas add `.refine(...noAdultAds)` from `src/validations/shared.ts`; the socket `room:message` handler checks it too and emits `room:blocked`. `validateBody` returns the first issue as `message`, so forms show the real reason |
+| Thin posts (noindex) | `isThinPost()` / `MIN_INDEXABLE_POST_LENGTH` (150) in `src/lib/seo.ts`; the sitemap query uses the same rule |
+| Code-splitting | `next/dynamic` for big panels most visits never open (see `chat/ChatTabs`: DM inbox, members list), preloaded on hover/focus/press. Keep small, gesture-driven sheets static so they open instantly |
 | Post categories | `src/lib/postCategories.ts` — labels, hints, SEO copy, `categoryQuery()` |
 | Community categories | `src/lib/communityCategories.ts` + `shared/CategoryIcon` |
 | Sponsored-post price/days | `src/lib/promotionPlans.ts` labels — never hardcode "₹49" or "7 days" |

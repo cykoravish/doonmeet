@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import BackLink from "@/components/shared/BackLink";
 import JsonLd from "@/components/seo/JsonLd";
 import BlogText from "@/components/blog/BlogText";
+import ShareButton from "@/components/events/ShareButton";
 import { getAllPosts, getPost, istDate, readingMinutes } from "@/data/blog";
 import { SITE_NAME, SITE_URL, absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
@@ -113,6 +114,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             <time dateTime={post.publishedAt}>{dateFormat.format(istDate(post.publishedAt))}</time> ·{" "}
             {readingMinutes(post)} min read
           </p>
+          <div className="mt-3 flex">
+            <ShareButton title={post.title} url={url} label="Share" variant="compact" />
+          </div>
         </header>
 
         {post.image && (
@@ -213,6 +217,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </div>
           </section>
         )}
+
+        {/* Most of these guides travel by WhatsApp: make sharing the last step. */}
+        <div className="mt-8 sm:max-w-xs">
+          <ShareButton title={post.title} url={url} label="Share this guide" />
+        </div>
 
         {updated && (
           <p className="mt-6 text-sm text-muted">

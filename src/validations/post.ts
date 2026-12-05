@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { paginationSchema } from "./shared";
+import { noAdultAds, paginationSchema } from "./shared";
 import { POST_CATEGORY_VALUES } from "@/lib/postCategories";
 
 export const createPostSchema = z.object({
   content: z
     .string()
     .min(1, "Post cannot be empty")
-    .max(3000, "Post cannot exceed 3000 characters"),
+    .max(3000, "Post cannot exceed 3000 characters")
+    .refine(...noAdultAds),
   category: z.enum(POST_CATEGORY_VALUES).optional().default("other"),
 });
 
@@ -14,7 +15,8 @@ export const updatePostSchema = z.object({
   content: z
     .string()
     .min(1, "Post cannot be empty")
-    .max(3000, "Post cannot exceed 3000 characters"),
+    .max(3000, "Post cannot exceed 3000 characters")
+    .refine(...noAdultAds),
   removeImage: z
     .union([z.boolean(), z.string()])
     .nullish()

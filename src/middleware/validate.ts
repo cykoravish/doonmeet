@@ -65,7 +65,9 @@ export async function validateBody<T>(
       return NextResponse.json(
         {
           success: false,
-          message: "Validation failed",
+          // Most forms only show `message`, so make it the actual reason
+          // ("Post cannot be empty", "…isn't allowed on DoonMeet").
+          message: (error as ZodError).issues[0]?.message ?? "Validation failed",
           errors: (error as ZodError).issues.map((e) => ({
             field: e.path.map(String).join("."),
             message: e.message,

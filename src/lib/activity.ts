@@ -3,8 +3,9 @@
 // components can use it too.
 import { IST } from "@/lib/dates";
 
-const istDay = new Intl.DateTimeFormat("en-CA", { timeZone: IST }); // "2026-11-22"
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Made on first use: a time-zone formatter is slow to build on cheap phones.
+let istDay: Intl.DateTimeFormat | undefined; // formats as "2026-11-22"
 
 /**
  * "Online now", "Active today", "Active yesterday", "Active 3 days ago" —
@@ -23,6 +24,7 @@ export function activityLabel(
   if (Number.isNaN(seen.getTime())) return null;
 
   // Calendar days in IST, not 24-hour blocks: 11 pm yesterday is "yesterday".
+  istDay ??= new Intl.DateTimeFormat("en-CA", { timeZone: IST });
   const days = Math.round(
     (Date.parse(istDay.format(now)) - Date.parse(istDay.format(seen))) / DAY_MS
   );

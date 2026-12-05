@@ -1,16 +1,18 @@
 import { z } from "zod";
-import { paginationSchema } from "./shared";
+import { noAdultAds, paginationSchema } from "./shared";
 
 // With — create a base schema without refine, then apply partial
 const eventBaseSchema = z.object({
   title: z
     .string()
     .min(3, "Title must be at least 3 characters")
-    .max(100, "Title cannot exceed 100 characters"),
+    .max(100, "Title cannot exceed 100 characters")
+    .refine(...noAdultAds),
   description: z
     .string()
     .min(10, "Description must be at least 10 characters")
-    .max(2000, "Description cannot exceed 2000 characters"),
+    .max(2000, "Description cannot exceed 2000 characters")
+    .refine(...noAdultAds),
   location: z.object({
     name: z.string().max(100).optional().default(""),
     address: z.string().max(200).optional().default(""),

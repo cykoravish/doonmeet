@@ -6,7 +6,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
-  MIN_INDEXABLE_POST_LENGTH,
+  isThinPost,
   pageMetadata,
   truncate,
 } from "@/lib/seo";
@@ -37,9 +37,9 @@ export async function generateMetadata({ params }: PostDetailPageProps): Promise
   const authorName = post.author?.name ?? "Someone";
   const title = `${authorName}: ${truncate(post.content, 55)}`;
 
-  // Very short text-only posts ("hi", "test") are thin content — keep them
-  // out of search results. They stay reachable by link.
-  const isThin = post.content.trim().length < MIN_INDEXABLE_POST_LENGTH && !post.image;
+  // Short posts ("hi", "anyone up for chai?") are thin content, so keep
+  // them out of search results. They stay reachable by link.
+  const isThin = isThinPost(post.content);
 
   return pageMetadata({
     title,

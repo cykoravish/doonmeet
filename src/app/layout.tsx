@@ -3,7 +3,6 @@ import { Bricolage_Grotesque, Geist_Mono, Mukta } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { ToastProvider } from "@/providers/toast-provider";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import RegisterServiceWorker from "@/components/pwa/RegisterServiceWorker";
 import JsonLd from "@/components/seo/JsonLd";
@@ -161,11 +160,11 @@ export default function RootLayout({
       <body className="min-h-dvh flex flex-col">
         <RegisterServiceWorker />
         <InstagramClickTracker />
-        <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
-          <ThemeProvider>
-            <ToastProvider>{children}</ToastProvider>
-          </ThemeProvider>
-        </GoogleOAuthProvider>
+        {/* Google sign-in's provider lives in GoogleButton, so its script
+            only loads on the login and signup pages. */}
+        <ThemeProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </ThemeProvider>
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
           <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         )}

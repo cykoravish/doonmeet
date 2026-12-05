@@ -4,8 +4,16 @@ import type { BlogBlock, BlogPost } from "./types";
 import snowfallNearDehradun from "./posts/snowfall-near-dehradun";
 import thingsToDoInDehradun from "./posts/things-to-do-in-dehradun";
 import dehradunToMussoorie from "./posts/dehradun-to-mussoorie";
+import howToMakeFriendsInDehradun from "./posts/how-to-make-friends-in-dehradun";
+import christmasNewYearDehradunMussoorie from "./posts/christmas-new-year-dehradun-mussoorie";
 
-const POSTS: BlogPost[] = [snowfallNearDehradun, thingsToDoInDehradun, dehradunToMussoorie];
+const POSTS: BlogPost[] = [
+  snowfallNearDehradun,
+  thingsToDoInDehradun,
+  dehradunToMussoorie,
+  howToMakeFriendsInDehradun,
+  christmasNewYearDehradunMussoorie,
+];
 
 const byNewest = [...POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { objectId } from "./shared";
+import { noAdultAds, objectId } from "./shared";
 
 // trim() BEFORE min(1): "   " used to pass validation and then fail inside
 // Mongoose (trim → empty → required), which surfaced as a 500.
@@ -7,7 +7,8 @@ const commentText = z
   .string()
   .trim()
   .min(1, "Comment cannot be empty")
-  .max(500, "Comment cannot exceed 500 characters");
+  .max(500, "Comment cannot exceed 500 characters")
+  .refine(...noAdultAds);
 
 export const createPostCommentSchema = z.object({
   content: commentText,
