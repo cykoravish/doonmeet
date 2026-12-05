@@ -57,7 +57,7 @@ const PLACE_SEO: Record<string, PlaceSeoText> = {
   "malsi-deer-park": {
     title: "Malsi Deer Park (Dehradun Zoo): Visitor Guide",
     description:
-      "Malsi Deer Park, now the Dehradun Zoo, sits on the Mussoorie road about 10 km from the city. Spotted deer, shaded paths, Monday closure and travel tips.",
+      "Malsi Deer Park, now Dehradun Zoo, began in 1976 and sits about 10 km from the city on the Mussoorie road. Animals to see, visiting tips and how to reach.",
   },
   fri: {
     title: "Forest Research Institute (FRI) Dehradun: Guide",

@@ -11,6 +11,7 @@ import { isSupportEnabled } from "@/lib/support";
 import { getCommunityGuide } from "@/data/communityGuides";
 import { getPlaceGuide } from "@/data/placeGuides";
 import { isEventOver } from "@/lib/events";
+import { getAllPosts as getAllBlogPosts, istDate } from "@/data/blog";
 
 // Without this the sitemap is generated once at build time and never again,
 // so new events/places/posts would not show up until the next deploy.
@@ -33,6 +34,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "daily" as const,
     priority: 0.7,
   }));
+
+  // Blog posts live in code (src/data/blog), so they don't need the DB.
+  const blogPosts = getAllBlogPosts();
+  const blogRoutes: MetadataRoute.Sitemap = [
+    {
+      url: `${base}/blog`,
+      lastModified: blogPosts.length > 0 ? istDate(blogPosts[0].publishedAt) : undefined,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    ...blogPosts.map((p) => ({
+      url: `${base}/blog/${p.slug}`,
+      lastModified: istDate(p.updatedAt),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+  ];
 
   const legalRoutes = ["/contact", "/privacy", "/terms", "/refund-policy", "/grievance"].map((route) => ({
     url: `${base}${route}`,
@@ -127,5 +145,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("[sitemap] Failed to fetch dynamic routes:", err);
   }
 
-  return [...staticRoutes, ...postCategoryRoutes, ...legalRoutes, ...placeRoutes, ...communityRoutes, ...eventRoutes, ...postRoutes];
+  return [...staticRoutes, ...postCategoryRoutes, ...blogRoutes, ...legalRoutes, ...placeRoutes, ...communityRoutes, ...eventRoutes, ...postRoutes];
 }

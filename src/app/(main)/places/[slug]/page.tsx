@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import type { Metadata } from "next";
-import { CircleCheck, Clock, ExternalLink, MapPin, Star, Tag } from "lucide-react";
-import { getPlaceWithRating } from "@/lib/places";
+import { BookOpen, ChevronRight, CircleCheck, Clock, ExternalLink, MapPin, Star, Tag } from "lucide-react";
+import { getPlaceWithRating, getRelatedPlaces } from "@/lib/places";
 import { getSessionUser } from "@/lib/getSessionUser";
 import { mapsSearchUrl } from "@/lib/dates";
 import PlaceReviews from "@/components/places/PlaceReviews";
@@ -12,6 +13,8 @@ import { absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { getPlaceSeoText } from "@/data/placeSeo";
 import { getPlaceGuide } from "@/data/placeGuides";
 import PlaceGuide from "@/components/places/PlaceGuide";
+import RelatedPlaces from "@/components/places/RelatedPlaces";
+import { getPostsLinkingTo } from "@/data/blog";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -62,6 +65,9 @@ export default async function PlaceDetailPage({ params }: { params: Promise<{ sl
   };
 
   const guide = getPlaceGuide(slug);
+  const blogPosts = getPostsLinkingTo(`/places/${slug}`);
+  // A failure here must never break the place page itself.
+  const related = await getRelatedPlaces(slug, place.category).catch(() => []);
 
   const facts = [
     { icon: MapPin, label: "How to reach", value: place.howToReach },
@@ -207,6 +213,33 @@ export default async function PlaceDetailPage({ params }: { params: Promise<{ sl
 
           {guide && <PlaceGuide guide={guide} />}
 
+          {blogPosts.length > 0 && (
+            <section aria-labelledby="place-blog-title">
+              <h2 id="place-blog-title" className="mb-3 text-xl font-extrabold">
+                Read more on the blog
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {blogPosts.map((post) => (
+                  <li key={post.slug}>
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="flex items-center gap-3 rounded-[16px] border border-border bg-surface p-3.5 transition-colors hover:bg-surface-2"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary-soft text-primary-fg">
+                        <BookOpen size={19} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] leading-snug font-semibold text-text">{post.title}</span>
+                        <span className="block text-[13px] text-muted">{post.category}</span>
+                      </span>
+                      <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section aria-labelledby="place-reviews-title">
             <h2 id="place-reviews-title" className="mb-3 text-xl font-extrabold">
               Reviews
@@ -220,6 +253,8 @@ export default async function PlaceDetailPage({ params }: { params: Promise<{ sl
           </section>
         </div>
       </div>
+
+      <RelatedPlaces places={related} />
     </div>
   );
 }

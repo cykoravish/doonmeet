@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CalendarDays, ChevronRight, MapPin, MessageCircle, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronRight, MapPin, MessageCircle, Users, type LucideIcon } from "lucide-react";
+import { getAllPosts as getAllBlogPosts } from "@/data/blog";
 import { connectDB } from "@/lib/db";
 import { Event } from "@/models/Event";
 import { Community } from "@/models/Community";
@@ -67,6 +68,13 @@ export default async function ExplorePage() {
       href: "/places",
       icon: MapPin,
       meta: counts ? plural(counts.places, "place") : undefined,
+    },
+    {
+      title: "Blog",
+      description: "Local guides, day trips and tips for Dehradun",
+      href: "/blog",
+      icon: BookOpen,
+      meta: plural(getAllBlogPosts().length, "guide"),
     },
     {
       title: "People",
