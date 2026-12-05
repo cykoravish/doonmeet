@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { BlogPost } from "@/data/blog";
 import { istDate, readingMinutes } from "@/data/blog";
+import PhotoCreditBadge from "@/components/places/PhotoCreditBadge";
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
@@ -27,6 +28,7 @@ export default function BlogPostCard({ post, priority = false }: { post: BlogPos
             priority={priority}
             className="object-cover"
           />
+          <PhotoCreditBadge credit={post.image.credit} />
         </div>
       )}
       <div className="flex flex-1 flex-col p-4 sm:p-5">

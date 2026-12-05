@@ -2,8 +2,10 @@
 // here. Newest first is handled below, so the order here doesn't matter.
 import type { BlogBlock, BlogPost } from "./types";
 import snowfallNearDehradun from "./posts/snowfall-near-dehradun";
+import thingsToDoInDehradun from "./posts/things-to-do-in-dehradun";
+import dehradunToMussoorie from "./posts/dehradun-to-mussoorie";
 
-const POSTS: BlogPost[] = [snowfallNearDehradun];
+const POSTS: BlogPost[] = [snowfallNearDehradun, thingsToDoInDehradun, dehradunToMussoorie];
 
 const byNewest = [...POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
@@ -13,6 +15,14 @@ export function getAllPosts(): BlogPost[] {
 
 export function getPost(slug: string): BlogPost | null {
   return POSTS.find((p) => p.slug === slug) ?? null;
+}
+
+/** Posts that link to a page, e.g. "/places/chakrata" (newest first). */
+export function getPostsLinkingTo(path: string): BlogPost[] {
+  const marker = `](${path})`;
+  return byNewest.filter((post) =>
+    [...post.intro, ...post.sections.flatMap((s) => s.blocks.map(blockText))].some((text) => text.includes(marker))
+  );
 }
 
 const WORDS_PER_MINUTE = 200;

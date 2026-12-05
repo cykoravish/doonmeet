@@ -5,6 +5,7 @@ import LiveChatCard from "@/components/home/LiveChatCard";
 import LatestPosts from "@/components/home/LatestPosts";
 import UpcomingEvents from "@/components/home/UpcomingEvents";
 import PopularPlaces from "@/components/home/PopularPlaces";
+import LatestGuides from "@/components/home/LatestGuides";
 import CommunitiesStrip from "@/components/home/CommunitiesStrip";
 import AboutAndFaq from "@/components/home/AboutAndFaq";
 import SupportCard from "@/components/home/SupportCard";
@@ -49,6 +50,7 @@ export default async function HomePage() {
         <InstagramCard />
         <CommunitiesStrip communities={data.communities} />
         <PopularPlaces places={data.places} />
+        <LatestGuides />
         {isSupportEnabled() && <SupportCard />}
       </div>
     );
@@ -66,6 +68,7 @@ export default async function HomePage() {
         <InstagramCard />
         <CommunitiesStrip communities={data.communities} />
         <PopularPlaces places={data.places} />
+        <LatestGuides />
         {isSupportEnabled() && <SupportCard />}
       </div>
       <AboutAndFaq />

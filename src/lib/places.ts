@@ -94,6 +94,45 @@ export async function getPlacesByCategories(categories: string[], limit = 4): Pr
   }));
 }
 
+export interface RelatedPlace extends PlaceSummary {
+  category: string;
+  imageCredit: { author: string; license: string } | null;
+}
+
+/**
+ * "More places to explore" under a place: same category first, then the
+ * rest in the order they were added. One small query (there are only a few
+ * dozen places), so it's cheap to run on every place page.
+ */
+export async function getRelatedPlaces(slug: string, category: string, limit = 4): Promise<RelatedPlace[]> {
+  await connectDB();
+  const places = await Place.find({ slug: { $ne: slug } })
+    .sort({ createdAt: 1 })
+    .select("title slug image shortDescription category imageCredit")
+    .lean<
+      {
+        _id: unknown;
+        title: string;
+        slug: string;
+        image: string;
+        shortDescription: string;
+        category: string;
+        imageCredit?: { author: string; license: string } | null;
+      }[]
+    >();
+  const sameCategory = places.filter((p) => p.category === category);
+  const others = places.filter((p) => p.category !== category);
+  return [...sameCategory, ...others].slice(0, limit).map((p) => ({
+    _id: String(p._id),
+    title: p.title,
+    slug: p.slug,
+    image: p.image,
+    shortDescription: p.shortDescription,
+    category: p.category,
+    imageCredit: p.imageCredit ? { author: p.imageCredit.author, license: p.imageCredit.license } : null,
+  }));
+}
+
 export async function getPlaceWithRating(slug: string): Promise<PlaceWithRating | null> {
   await connectDB();
   const place = await Place.findOne({ slug });

@@ -48,7 +48,7 @@ const post: BlogPost = {
     {
       heading: "1. Mussoorie and Landour",
       blocks: [
-        "This is the closest option, about an hour's drive from Dehradun. The higher parts get snow first. Lal Tibba in Landour, at around 2,275 m, is the highest point in Mussoorie and usually your best bet. On a lucky day, Mall Road and the forests around Landour turn white too. Read our [Mussoorie Mall Road guide](/places/mussoorie-mall-road) for the basics.",
+        "This is the closest option, about an hour's drive from Dehradun. The higher parts get snow first. Lal Tibba in Landour, at around 2,275 m, is the highest point in Mussoorie and usually your best bet. On a lucky day, Mall Road and the forests around Landour turn white too. Read our [Mussoorie Mall Road guide](/places/mussoorie-mall-road) for the basics, and the [Dehradun to Mussoorie guide](/blog/dehradun-to-mussoorie) for every way to get there.",
         "**Tip:** on the first sunny day after snowfall, it feels like half of Doon and Delhi drives up together. Leave early in the morning, or go on a weekday.",
       ],
     },

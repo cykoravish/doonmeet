@@ -153,6 +153,8 @@ exist in `globals.css` — reuse them. Everything respects `prefers-reduced-moti
 | Sponsored-post price/days | `src/lib/promotionPlans.ts` labels — never hardcode "₹49" or "7 days" |
 | Grievance officer, timelines | `src/lib/legal.ts` |
 | Metadata / JSON-LD | `pageMetadata()`, `noIndexMetadata()`, `breadcrumbJsonLd()` (`src/lib/seo.ts`) + `components/seo/JsonLd` |
+| Intro + FAQ under a list page | `shared/IntroFaq` (renders the FAQPage schema too; answers plain text). Used by `/events` and `/places` |
+| Place page extras | Local guide + FAQ: `src/data/placeGuides.ts` (`places/PlaceGuide`); search title/description: `src/data/placeSeo.ts`; "More places to explore": `getRelatedPlaces()` + `places/RelatedPlaces`; blog posts that link to a place show up there automatically (`getPostsLinkingTo`) |
 | Blog posts (/blog) | One file per post in `src/data/blog/posts/`, listed in `src/data/blog/index.ts` (shape in `types.ts`). Inline `**bold**` and `[label](/path)` via `blog/BlogText`. No DB needed; unknown slugs 404 (`dynamicParams = false`); sitemap picks posts up automatically. Photos only from Wikimedia Commons with a safe license + `credit` |
 | Instagram (@doon.meet) | Handle/URLs in `src/lib/social.ts`. Links only via `social/InstagramLink` with a `placement` (GA `instagram_click` + stops the nudge); glyph = `social/InstagramGlyph` (lucide has no brand icons), tile colour = `.bg-instagram`. Pop-up rules live in `social/InstagramNudge` — add new form/payment routes to its quiet list |
 
