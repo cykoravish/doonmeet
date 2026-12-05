@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { personName } from "./shared";
+import { noAdultAds, personName } from "./shared";
 export const updateProfileSchema = z.object({
   name: personName.optional(),
-  bio: z.string().max(300, "Bio cannot exceed 300 characters").optional(),
+  bio: z.string().max(300, "Bio cannot exceed 300 characters").refine(...noAdultAds).optional(),
   gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional().nullable(),
   address: z.string().max(100, "Address cannot exceed 100 characters").optional(),
   interests: z
@@ -14,7 +14,7 @@ export const updateProfileSchema = z.object({
     .optional()
     .transform((val) => (val ? val.replace(/[\s-]/g, "") : null))
     .refine((val) => val === null || /^\+?[0-9]{10,15}$/.test(val), "Invalid phone number"),
-  occupation: z.string().max(60, "Occupation cannot exceed 60 characters").optional(),
+  occupation: z.string().max(60, "Occupation cannot exceed 60 characters").refine(...noAdultAds).optional(),
   website: z
     .string()
     .max(150, "Website cannot exceed 150 characters")

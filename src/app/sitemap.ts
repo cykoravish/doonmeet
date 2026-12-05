@@ -123,13 +123,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Cap at the most recent 1000 posts — sitemaps beyond that should be
     // split into a sitemap index, but this comfortably covers current scale.
-    // Thin posts (very short, no image) are noindex'd on the page itself, so
-    // they don't belong in the sitemap either.
+    // Thin posts (see isThinPost in lib/seo) are noindex'd on the page
+    // itself, so they don't belong in the sitemap either.
     const posts = await Post.find({
-      $or: [
-        { image: { $nin: [null, ""] } },
-        { $expr: { $gte: [{ $strLenCP: "$content" }, MIN_INDEXABLE_POST_LENGTH] } },
-      ],
+      $expr: {
+        $gte: [
+          { $strLenCP: { $trim: { input: { $ifNull: ["$content", ""] } } } },
+          MIN_INDEXABLE_POST_LENGTH,
+        ],
+      },
     })
       .sort({ _id: -1 })
       .limit(1000)

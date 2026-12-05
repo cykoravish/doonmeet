@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from "react";
 import { onConnected, useSocket } from "@/lib/socket-client";
-import { ChevronUp, Loader2, MessagesSquare, Reply, Send, ShieldCheck, X } from "lucide-react";
+import { ChevronUp, Loader2, MessagesSquare, Reply, Send, X } from "lucide-react";
 import ChatMessage from "./ChatMessage";
 import MessageActionsSheet from "./MessageActionsSheet";
 import JoinChatModal from "./JoinChatModal";
@@ -32,14 +32,20 @@ interface CurrentUser {
 }
 
 const HIGHLIGHT_MS = 1600;
+// First screen of history. Fewer bubbles = less layout work on cheap phones;
+// "Load earlier messages" still fetches 50 at a time.
+const INITIAL_MESSAGES = 30;
 
 interface ChatRoomProps {
   currentUser: CurrentUser | null;
   // Open a DM with this user (switches to the Messages tab).
   onStartDm?: (userId: string) => void;
+  // House-rules / about card shown at the top of the history (server-rendered
+  // by the page so its text is in the HTML for search engines).
+  about: ReactNode;
 }
 
-export default function ChatRoom({ currentUser, onStartDm }: ChatRoomProps) {
+export default function ChatRoom({ currentUser, onStartDm, about }: ChatRoomProps) {
   const { showToast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   // Reply bar above the composer / long-press sheet / jump-to highlight.
@@ -77,6 +83,14 @@ export default function ChatRoom({ currentUser, onStartDm }: ChatRoomProps) {
     return () => clearTimeout(timer);
   }, [slowDown]);
 
+  // Server refused a message as an escort / adult-service ad.
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    if (!blocked) return;
+    const timer = setTimeout(() => setBlocked(false), 8000);
+    return () => clearTimeout(timer);
+  }, [blocked]);
+
   // The tab's shared socket (logged-in users only — the server requires auth).
   const socket = useSocket(currentUser?._id);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -94,7 +108,7 @@ export default function ChatRoom({ currentUser, onStartDm }: ChatRoomProps) {
 
   // Fetch initial messages
   useEffect(() => {
-    fetch("/api/room-messages?limit=50")
+    fetch(`/api/room-messages?limit=${INITIAL_MESSAGES}`)
       .then((r) => r.json())
       .then((d) => {
         setMessages(d.messages ?? []);
@@ -135,6 +149,9 @@ export default function ChatRoom({ currentUser, onStartDm }: ChatRoomProps) {
     function handleSlowDown() {
       setSlowDown(true);
     }
+    function handleBlocked() {
+      setBlocked(true);
+    }
     // A moderator removed a message — take it off this screen too, and
     // blank any quotes of it so its text isn't still readable in replies.
     function handleDeleted(data: { messageId: string }) {
@@ -155,6 +172,7 @@ export default function ChatRoom({ currentUser, onStartDm }: ChatRoomProps) {
     socket.on("room:message", handleMessage);
     socket.on("room:muted", handleMuted);
     socket.on("room:slow_down", handleSlowDown);
+    socket.on("room:blocked", handleBlocked);
     socket.on("room:message_deleted", handleDeleted);
     // Join now (if connected) and again after any reconnect.
     const stopRejoining = onConnected(socket, () => socket.emit("room:join"));
@@ -164,6 +182,7 @@ export default function ChatRoom({ currentUser, onStartDm }: ChatRoomProps) {
       socket.off("room:message", handleMessage);
       socket.off("room:muted", handleMuted);
       socket.off("room:slow_down", handleSlowDown);
+      socket.off("room:blocked", handleBlocked);
       socket.off("room:message_deleted", handleDeleted);
       // The socket stays open for other features — just leave the room.
       socket.emit("room:leave");
@@ -265,13 +284,7 @@ export default function ChatRoom({ currentUser, onStartDm }: ChatRoomProps) {
         >
           {/* House rules + a hint that names are tappable (a feature people
             otherwise never discover). Scrolls away with the history. */}
-          <div className="mx-auto mb-3 flex max-w-md items-start gap-2.5 rounded-[14px] bg-primary-soft px-3.5 py-2.5 text-sm text-text">
-            <ShieldCheck size={18} className="mt-px shrink-0 text-primary-fg" aria-hidden="true" />
-            <p>
-              Be kind — everyone in Dehradun can read this chat. Tap someone&apos;s name to message
-              them, or swipe a message to reply.
-            </p>
-          </div>
+          {about}
 
           {loading ? (
             <div className="flex h-40 items-center justify-center">
@@ -373,6 +386,15 @@ export default function ChatRoom({ currentUser, onStartDm }: ChatRoomProps) {
           >
             You&apos;re sending messages too fast — your last one wasn&apos;t sent. Wait a few
             seconds.
+          </p>
+        )}
+        {blocked && !mutedUntil && (
+          <p
+            role="alert"
+            className="mb-2 rounded-[12px] bg-danger/10 px-3 py-2 text-center text-sm font-medium text-danger"
+          >
+            Your last message wasn&apos;t sent: ads for escort or adult services aren&apos;t allowed on
+            DoonMeet.
           </p>
         )}
         {replyingTo && (

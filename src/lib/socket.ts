@@ -22,6 +22,7 @@ import {
 import { getPresenceFor, prepareDmFields, setDmReaction, toDmPayload } from "@/lib/dm";
 import { isDmReaction } from "@/lib/dmShared";
 import { prepareRoomReply } from "@/lib/roomChat";
+import { isSolicitation } from "@/lib/contentFilter";
 
 const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET as string;
 
@@ -178,6 +179,13 @@ export function initSocket(httpServer: HttpServer): SocketServer {
         }
         if (mutedUntil) {
           socket.emit("room:muted", { until: mutedUntil.toISOString() });
+          return;
+        }
+
+        // Escort / adult-service ads never reach the room (src/lib/contentFilter.ts).
+        if (isSolicitation(content)) {
+          console.warn(`[socket room:message] Blocked an adult-service ad from user ${socket.userId}`);
+          socket.emit("room:blocked");
           return;
         }
 

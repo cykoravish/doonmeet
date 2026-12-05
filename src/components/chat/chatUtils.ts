@@ -18,6 +18,20 @@ export interface ChatRow<T extends ChatMessageLike> {
   time: string;
 }
 
+// Building an Intl formatter is slow (worst on cheap phones), and
+// toLocaleTimeString() / toLocaleDateString() build a new one on every call.
+// So each formatter is made once, on first use. Times stay in the viewer's
+// own time zone.
+let timeFormat: Intl.DateTimeFormat | undefined;
+let dayMonthFormat: Intl.DateTimeFormat | undefined;
+let dayMonthYearFormat: Intl.DateTimeFormat | undefined;
+
+/** "6:05 pm" */
+function formatTime(date: Date): string {
+  timeFormat ??= new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" });
+  return timeFormat.format(date);
+}
+
 function isSameDay(a: Date, b: Date) {
   return (
     a.getFullYear() === b.getFullYear() &&
@@ -31,11 +45,12 @@ export function getDayLabel(date: Date, today = new Date()): string {
   yesterday.setDate(today.getDate() - 1);
   if (isSameDay(date, today)) return "Today";
   if (isSameDay(date, yesterday)) return "Yesterday";
-  return date.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: date.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
-  });
+  if (date.getFullYear() !== today.getFullYear()) {
+    dayMonthYearFormat ??= new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" });
+    return dayMonthYearFormat.format(date);
+  }
+  dayMonthFormat ??= new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long" });
+  return dayMonthFormat.format(date);
 }
 
 /**
@@ -59,7 +74,7 @@ export function buildChatRows<T extends ChatMessageLike>(messages: T[]): ChatRow
       showDivider,
       firstInGroup: showDivider || prev?.sender._id !== msg.sender._id,
       lastInGroup: !next || next.sender._id !== msg.sender._id || labels[i + 1] !== labels[i],
-      time: dates[i].toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }),
+      time: formatTime(dates[i]),
     };
   });
 }

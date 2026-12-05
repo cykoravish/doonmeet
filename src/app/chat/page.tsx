@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import ChatTabs from "@/components/chat/ChatTabs";
+import ChatAbout, { CHAT_FAQS } from "@/components/chat/ChatAbout";
+import JsonLd from "@/components/seo/JsonLd";
 import { getSessionUser } from "@/lib/getSessionUser";
 import { pageMetadata } from "@/lib/seo";
 
@@ -16,11 +18,24 @@ export default async function ChatPage() {
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: CHAT_FAQS.map((f) => ({
+            "@type": "Question",
+            name: f.q,
+            acceptedAnswer: { "@type": "Answer", text: f.a },
+          })),
+        }}
+      />
       {/* The chat UI is all interactive; this gives the page a real H1 for
           search engines and screen readers without adding visual chrome. */}
-      <h1 className="sr-only">Dehradun public chat — talk to people nearby</h1>
+      <h1 className="sr-only">Dehradun public chat: talk to people nearby</h1>
       <Suspense fallback={null}>
-        <ChatTabs currentUser={currentUser} />
+        {/* ChatAbout is rendered here on the server and handed down, so its
+            rules and FAQ are real text in the page's HTML. */}
+        <ChatTabs currentUser={currentUser} about={<ChatAbout />} />
       </Suspense>
     </>
   );

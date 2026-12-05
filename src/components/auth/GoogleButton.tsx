@@ -1,6 +1,6 @@
 "use client";
 
-import { useGoogleLogin } from "@react-oauth/google";
+import { GoogleOAuthProvider, useGoogleLogin, useGoogleOAuth } from "@react-oauth/google";
 import Button from "@/components/ui/Button";
 
 interface GoogleButtonProps {
@@ -10,13 +10,25 @@ interface GoogleButtonProps {
   loading?: boolean;
 }
 
-export default function GoogleButton({
+// The provider loads Google's sign-in script. It sits here rather than in the
+// root layout so only the login and signup pages download it, not every page.
+export default function GoogleButton(props: GoogleButtonProps) {
+  return (
+    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
+      <GoogleLoginButton {...props} />
+    </GoogleOAuthProvider>
+  );
+}
+
+function GoogleLoginButton({
   label = "Continue with Google",
   onSuccess,
   onError,
   loading = false,
 }: GoogleButtonProps) {
-  
+  // A tap before Google's script has loaded would do nothing, so the button
+  // stays disabled for that moment.
+  const { scriptLoadedSuccessfully } = useGoogleOAuth();
   const login = useGoogleLogin({
     onSuccess: (res) => onSuccess(res.access_token),
     onError: () => onError?.(),
@@ -24,7 +36,13 @@ export default function GoogleButton({
   });
 
   return (
-    <Button variant="outline" size="lg" loading={loading} onClick={() => login()}>
+    <Button
+      variant="outline"
+      size="lg"
+      loading={loading}
+      disabled={!scriptLoadedSuccessfully}
+      onClick={() => login()}
+    >
       {!loading && (
         <svg width="18" height="18" viewBox="0 0 24 24" className="shrink-0">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>

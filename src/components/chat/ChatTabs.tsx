@@ -1,13 +1,32 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Globe2, Lock, MessageCircle, Users2 } from "lucide-react";
+import { ArrowLeft, Globe2, Loader2, Lock, MessageCircle, Users2 } from "lucide-react";
 import ChatRoom from "./ChatRoom";
-import MessagesPanel from "./MessagesPanel";
-import AllUsersPanel from "./AllUsersPanel";
 import { buttonClasses } from "@/components/ui/Button";
+
+// The DM inbox and the members list are big and most visits never open
+// them, so their code loads on first use instead of with the page. Hovering,
+// focusing or pressing their buttons starts the download a moment early.
+const MessagesPanel = dynamic(() => import("./MessagesPanel"), {
+  loading: () => (
+    <div className="flex h-full items-center justify-center">
+      <Loader2 size={22} className="animate-spin text-muted" aria-label="Loading messages" />
+    </div>
+  ),
+});
+const AllUsersPanel = dynamic(() => import("./AllUsersPanel"), {
+  loading: () => (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50">
+      <Loader2 size={24} className="animate-spin text-white" aria-label="Loading members" />
+    </div>
+  ),
+});
+const preloadMessagesPanel = () => void import("./MessagesPanel");
+const preloadAllUsersPanel = () => void import("./AllUsersPanel");
 
 interface CurrentUser {
   _id: string;
@@ -17,9 +36,11 @@ interface CurrentUser {
 
 interface ChatTabsProps {
   currentUser: CurrentUser | null;
+  // Rules / about card for the top of the public chat (see ChatRoom).
+  about: ReactNode;
 }
 
-export default function ChatTabs({ currentUser }: ChatTabsProps) {
+export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -165,6 +186,9 @@ export default function ChatTabs({ currentUser }: ChatTabsProps) {
             role="tab"
             aria-selected={tab === "messages"}
             onClick={() => (canUseMessages ? switchTab("messages") : router.push("/signup"))}
+            onPointerEnter={canUseMessages ? preloadMessagesPanel : undefined}
+            onPointerDown={canUseMessages ? preloadMessagesPanel : undefined}
+            onFocus={canUseMessages ? preloadMessagesPanel : undefined}
             className={tabClass(tab === "messages")}
             title={!canUseMessages ? "Sign up to send direct messages" : undefined}
           >
@@ -187,6 +211,9 @@ export default function ChatTabs({ currentUser }: ChatTabsProps) {
         <button
           type="button"
           onClick={openMembersPanel}
+          onPointerEnter={preloadAllUsersPanel}
+          onPointerDown={preloadAllUsersPanel}
+          onFocus={preloadAllUsersPanel}
           aria-haspopup="dialog"
           aria-expanded={membersOpen}
           aria-label={
@@ -211,7 +238,7 @@ export default function ChatTabs({ currentUser }: ChatTabsProps) {
 
       <div className="min-h-0 flex-1">
         {tab === "public" && (
-          <ChatRoom currentUser={currentUser} onStartDm={startDm} />
+          <ChatRoom currentUser={currentUser} onStartDm={startDm} about={about} />
         )}
 
         {tab === "messages" &&
@@ -238,12 +265,17 @@ export default function ChatTabs({ currentUser }: ChatTabsProps) {
           ))}
       </div>
 
-      <AllUsersPanel
-        open={membersOpen}
-        onClose={closeMembersPanel}
-        currentUserId={currentUser?._id ?? null}
-        canMessage={canUseMessages}
-      />
+      {/* Mounted only while open. Its list and scroll position live in
+          chatUsersStore, so reopening (or coming back from a profile)
+          restores them. */}
+      {membersOpen && (
+        <AllUsersPanel
+          open
+          onClose={closeMembersPanel}
+          currentUserId={currentUser?._id ?? null}
+          canMessage={canUseMessages}
+        />
+      )}
     </div>
   );
 }

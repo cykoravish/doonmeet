@@ -8,9 +8,18 @@ export const SITE_NAME = "DoonMeet";
 // explicitly or they end up with no share image at all.
 export const DEFAULT_OG_IMAGE = "/opengraph-image";
 
-// Posts shorter than this (and without an image) are "thin" — we keep them
-// out of the index and the sitemap.
-export const MIN_INDEXABLE_POST_LENGTH = 50;
+// Posts with less text than this are "thin": noindex on the page and left
+// out of the sitemap. A photo doesn't change that, because a search result
+// needs words to be useful. 150 characters is about two sentences.
+export const MIN_INDEXABLE_POST_LENGTH = 150;
+
+/**
+ * True when a post is too short to be worth a search result. Counts Unicode
+ * code points (an emoji is one), the same way the sitemap's $strLenCP does.
+ */
+export function isThinPost(content: string): boolean {
+  return [...content.trim()].length < MIN_INDEXABLE_POST_LENGTH;
+}
 
 export function absoluteUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
