@@ -9,6 +9,7 @@ import { getAllCategoryLandings } from "@/data/categoryLandings";
 import { isPaymentsConfigured } from "@/lib/razorpay";
 import { isSupportEnabled } from "@/lib/support";
 import { getCommunityGuide } from "@/data/communityGuides";
+import { getPlaceGuide } from "@/data/placeGuides";
 import { isEventOver } from "@/lib/events";
 import { getAllPosts as getAllBlogPosts, istDate } from "@/data/blog";
 
@@ -69,12 +70,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     await connectDB();
 
     const places = await Place.find({}).select("slug updatedAt").lean();
-    placeRoutes = places.map((p) => ({
-      url: `${base}/places/${p.slug}`,
-      lastModified: p.updatedAt ?? new Date(),
-      changeFrequency: "weekly",
-      priority: 0.6,
-    }));
+    placeRoutes = places.map((p) => {
+      // A place's local guide lives in code (src/data/placeGuides.ts), so its
+      // date counts too, the same way as community guides below.
+      const guide = getPlaceGuide(p.slug);
+      const guideDate = guide ? new Date(`${guide.updatedAt}T00:00:00+05:30`) : null;
+      const dbDate = p.updatedAt ? new Date(p.updatedAt) : null;
+      const lastModified =
+        guideDate && dbDate ? (guideDate > dbDate ? guideDate : dbDate) : guideDate ?? dbDate ?? new Date();
+      return {
+        url: `${base}/places/${p.slug}`,
+        lastModified,
+        changeFrequency: "weekly" as const,
+        priority: 0.6,
+      };
+    });
 
     const communities = await Community.find({ isActive: true }).select("slug updatedAt").lean();
     communityRoutes = communities.map((c) => {

@@ -10,11 +10,12 @@ import { CATEGORY_FILTERS } from "@/lib/communityCategories";
 import { pageMetadata } from "@/lib/seo";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo";
+import EventsAboutFaq from "@/components/events/EventsAboutFaq";
 
 export const metadata = pageMetadata({
-  title: "Events in Dehradun — Meetups & Things to Do",
+  title: "Events in Dehradun: Meetups, Treks & Things to Do",
   description:
-    "Tech meetups, nature walks, food trails, photo walks — see what's happening around Dehradun and RSVP in a couple of taps.",
+    "Tech meetups, nature walks, food trails and photo walks around Dehradun. See what's on this week and RSVP in a couple of taps. Free to join.",
   path: "/events",
   keywords: ["Dehradun events", "local meetups", "Doon Valley events", "things to do in Dehradun"],
 });
@@ -85,6 +86,8 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           ))}
         </ul>
       )}
+
+      <EventsAboutFaq />
     </div>
   );
 }
