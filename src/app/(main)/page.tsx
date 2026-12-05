@@ -8,6 +8,7 @@ import PopularPlaces from "@/components/home/PopularPlaces";
 import CommunitiesStrip from "@/components/home/CommunitiesStrip";
 import AboutAndFaq from "@/components/home/AboutAndFaq";
 import SupportCard from "@/components/home/SupportCard";
+import InstagramCard from "@/components/social/InstagramCard";
 import { isSupportEnabled } from "@/lib/support";
 import { getSessionUser } from "@/lib/getSessionUser";
 import { getHomeData } from "@/lib/home";
@@ -45,6 +46,7 @@ export default async function HomePage() {
         <QuickActions />
         <LatestPosts posts={data.posts} isLoggedIn />
         <UpcomingEvents events={data.events} isLoggedIn />
+        <InstagramCard />
         <CommunitiesStrip communities={data.communities} />
         <PopularPlaces places={data.places} />
         {isSupportEnabled() && <SupportCard />}
@@ -61,6 +63,7 @@ export default async function HomePage() {
         <LiveChatCard onlineCount={data.onlineCount} />
         <LatestPosts posts={data.posts} isLoggedIn={false} />
         <UpcomingEvents events={data.events} isLoggedIn={false} />
+        <InstagramCard />
         <CommunitiesStrip communities={data.communities} />
         <PopularPlaces places={data.places} />
         {isSupportEnabled() && <SupportCard />}

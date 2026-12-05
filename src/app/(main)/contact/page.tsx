@@ -6,6 +6,9 @@ import { GRIEVANCE_OFFICER } from "@/lib/legal";
 import { isContactTopic } from "@/lib/contactShared";
 import JsonLd from "@/components/seo/JsonLd";
 import ContactForm from "@/components/contact/ContactForm";
+import InstagramLink from "@/components/social/InstagramLink";
+import InstagramGlyph from "@/components/social/InstagramGlyph";
+import { INSTAGRAM } from "@/lib/social";
 
 export const metadata = pageMetadata({
   title: "Contact us",
@@ -74,6 +77,16 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
           Other ways to reach us
         </h2>
         <ul className="flex flex-col gap-2">
+          <li className="flex items-start gap-3 rounded-[16px] bg-surface-2 p-3.5 text-[15px]">
+            <InstagramGlyph size={19} className="mt-0.5 shrink-0 text-primary-fg" />
+            <span>
+              <strong className="font-semibold">On Instagram?</strong> Send us a DM at{" "}
+              <InstagramLink placement="contact" className="font-semibold text-primary-fg underline">
+                {INSTAGRAM.label}
+              </InstagramLink>
+              , or follow along for Doon updates.
+            </span>
+          </li>
           <li className="flex items-start gap-3 rounded-[16px] bg-surface-2 p-3.5 text-[15px]">
             <Flag size={19} className="mt-0.5 shrink-0 text-primary-fg" aria-hidden="true" />
             <span>

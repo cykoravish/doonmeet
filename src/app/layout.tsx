@@ -7,6 +7,8 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import RegisterServiceWorker from "@/components/pwa/RegisterServiceWorker";
 import JsonLd from "@/components/seo/JsonLd";
+import InstagramClickTracker from "@/components/social/InstagramClickTracker";
+import { INSTAGRAM } from "@/lib/social";
 
 // Fonts are self-hosted by next/font (no runtime request to Google).
 // Body — Mukta, Latin subset preloaded (it's on every page).
@@ -120,6 +122,8 @@ export default function RootLayout({
               name: "DoonMeet",
               url: "https://doonmeet.in",
               logo: "https://doonmeet.in/doonmeet-light.png",
+              // Official accounts, so search engines can tie them to the brand.
+              sameAs: [INSTAGRAM.url],
               description:
                 "DoonMeet is a local community platform for Dehradun, Uttarakhand, with events, communities, places and chat in one place.",
               areaServed: {
@@ -156,6 +160,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-dvh flex flex-col">
         <RegisterServiceWorker />
+        <InstagramClickTracker />
         <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
           <ThemeProvider>
             <ToastProvider>{children}</ToastProvider>
