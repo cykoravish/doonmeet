@@ -1,4 +1,3 @@
-import { Send } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
 import { INSTAGRAM } from "@/lib/social";
 import InstagramGlyph from "./InstagramGlyph";
@@ -26,13 +25,12 @@ export default function InstagramCard() {
         </div>
       </div>
       <p className="mt-3 text-[15px] text-muted">
-        Weekend plans, new events and hidden spots around Doon, right in your feed. Got an idea or a
-        question? Just DM us.
+        Bored? Bad day? Or just wanna say hi? DM me anytime, I&apos;m always around 🙌
       </p>
       <div className="mt-4 flex gap-2">
         <InstagramLink placement="home_card" className={buttonClasses("primary", "md", "flex-1 sm:flex-none")}>
           <InstagramGlyph size={18} />
-          Follow us
+          Follow
         </InstagramLink>
         {/* ig.me chat links only work in the Instagram app, so phones only. */}
         <InstagramLink
@@ -40,8 +38,7 @@ export default function InstagramCard() {
           dm
           className={buttonClasses("outline", "md", "flex-1 sm:flex-none md:hidden")}
         >
-          <Send size={17} aria-hidden="true" />
-          Send a DM
+          Say hi 👋
         </InstagramLink>
       </div>
     </section>
