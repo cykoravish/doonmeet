@@ -3,6 +3,7 @@ import { MessageCircle, CalendarDays, Heart, Megaphone, Newspaper, Reply, Shield
 
 export type NotificationType =
   | "new_dm"
+  | "dm_request"
   | "event_comment"
   | "comment_reply"
   | "new_event"
@@ -40,6 +41,13 @@ export const NOTIFICATION_TYPE_CONFIG: Record<NotificationType, TypeConfigEntry>
     bg: "rgb(var(--primary-soft))",
     label: "sent you a message",
     href: "/chat", // fallback; overridden per-notification via getNotificationHref
+  },
+  dm_request: {
+    icon: <MessageCircle size={14} />,
+    color: "rgb(var(--primary-fg))",
+    bg: "rgb(var(--primary-soft))",
+    label: "sent you a message request",
+    href: "/chat", // overridden per-notification via getNotificationHref
   },
   event_comment: {
     icon: <CalendarDays size={14} />,
@@ -113,7 +121,7 @@ export function getNotificationConfig(type: string): TypeConfigEntry {
 export function getNotificationHref(
   notif: Pick<NotificationItem, "type" | "actor" | "url">
 ): string {
-  if (notif.type === "new_dm" && notif.actor.userId) {
+  if ((notif.type === "new_dm" || notif.type === "dm_request") && notif.actor.userId) {
     return `/chat?dm=${notif.actor.userId}`;
   }
   // Only same-site paths — never send someone off-site from a notification.

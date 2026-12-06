@@ -121,24 +121,32 @@ export async function sendDmNotificationEmail(
   recipientName: string,
   senderName: string,
   preview: string,
-  recipientId: string
+  recipientId: string,
+  /** The first message from someone new — a message request to accept. */
+  isRequest = false
 ): Promise<void> {
   const link = `${APP_URL}/chat`;
   await sendAndLog({
     to: email,
     type: "new_dm",
-    subject: `${senderName} sent you a message on DoonMeet`,
+    subject: isRequest
+      ? `${senderName} wants to chat with you on DoonMeet`
+      : `${senderName} sent you a message on DoonMeet`,
     recipientId,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:auto">
-        <h2 style="color:#2d6a4f">New message 💬</h2>
-        <p>Hi ${recipientName}, <strong>${senderName}</strong> just sent you a message on DoonMeet:</p>
+        <h2 style="color:#2d6a4f">${isRequest ? "New message request 👋" : "New message 💬"}</h2>
+        <p>Hi ${recipientName}, <strong>${senderName}</strong> ${
+          isRequest
+            ? "sent you a message request on DoonMeet. Accept it to start chatting:"
+            : "just sent you a message on DoonMeet:"
+        }</p>
         <p style="background:#f5f5f5;border-radius:8px;padding:12px 16px;color:#333;font-style:italic">
           "${preview}"
         </p>
         <a href="${link}"
           style="display:inline-block;background:#2d6a4f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">
-          Reply on DoonMeet
+          ${isRequest ? "See the request" : "Reply on DoonMeet"}
         </a>
         <p style="color:#888;margin-top:24px;font-size:13px">You're getting this because you were offline when the message arrived. You won't get another email for this conversation for a little while.</p>
       </div>
@@ -157,7 +165,8 @@ export async function sendDmNotificationEmail(
 export async function maybeSendDmNotificationEmail(
   recipientId: string,
   senderName: string,
-  preview: string
+  preview: string,
+  isRequest = false
 ): Promise<void> {
   try {
     await connectDB();
@@ -183,7 +192,8 @@ export async function maybeSendDmNotificationEmail(
       recipient.name,
       senderName,
       preview,
-      recipientId
+      recipientId,
+      isRequest
     );
   } catch (err) {
     console.error("[email] maybeSendDmNotificationEmail failed:", err);

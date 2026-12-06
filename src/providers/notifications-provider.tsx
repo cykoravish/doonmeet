@@ -78,7 +78,7 @@ export function NotificationsProvider({
 
       // Sound only for personal DMs, not every notification type (community
       // replies, event comments, etc.) — those stay silent/visual-only.
-      if (notif.type === "new_dm") {
+      if (notif.type === "new_dm" || notif.type === "dm_request") {
         playMessageSound();
       }
     }

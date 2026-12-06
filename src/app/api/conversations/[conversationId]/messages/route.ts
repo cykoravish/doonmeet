@@ -15,6 +15,8 @@ import { getIO, isUserActiveInRoom } from "@/lib/socket";
 import { maybeSendDmNotificationEmail } from "@/lib/email";
 import { sendPushToUser } from "@/lib/push";
 import { prepareDmFields, toDmPayload } from "@/lib/dm";
+import { announceAccepted, authorizeDmSend, requestViewFor } from "@/lib/dmRequests";
+import { isOwnerId } from "@/lib/owner";
 
 // GET /api/conversations/[conversationId]/messages
 export const GET = withAuth(
@@ -71,18 +73,22 @@ export const GET = withAuth(
       const ordered = messages.reverse();
       const nextCursor = ordered.length === limit ? String(ordered[0]._id) : null;
 
-      // Mark fetched messages as read
+      // Mark fetched messages as read — except a request someone sent me:
+      // they get no "Seen" until I accept (src/lib/dmRequests.ts).
       const now = new Date();
       const userId = String(req.user._id);
+      const view = requestViewFor(conversation, userId);
 
-      await DirectMessage.updateMany(
-        {
-          conversationId,
-          sender: { $ne: req.user._id },
-          "readBy.userId": { $ne: req.user._id },
-        },
-        { $push: { readBy: { userId: req.user._id, readAt: now } } }
-      );
+      if (view !== "incoming" && view !== "declined") {
+        await DirectMessage.updateMany(
+          {
+            conversationId,
+            sender: { $ne: req.user._id },
+            "readBy.userId": { $ne: req.user._id },
+          },
+          { $push: { readBy: { userId: req.user._id, readAt: now } } }
+        );
+      }
 
       // Reset unread count for current user
       await Conversation.updateOne(
@@ -100,7 +106,7 @@ export const GET = withAuth(
         const { modifiedCount } = await Notification.updateMany(
           {
             recipient: req.user._id,
-            type: "new_dm",
+            type: { $in: ["new_dm", "dm_request"] },
             "actor.userId": otherParticipantId,
             isRead: false,
           },
@@ -139,7 +145,8 @@ export const GET = withAuth(
 // REST fallback — used when socket is unavailable
 export const POST = withAuth(
   async (req: AuthenticatedRequest, { params }: { params: Promise<Record<string, string>> }) => {
-    const limited = dmLimiter(req, String(req.user._id));
+    // The owner has no limits (lib/owner.ts).
+    const limited = isOwnerId(req.user._id) ? null : dmLimiter(req, String(req.user._id));
     if (limited) return limited;
 
     const { conversationId } = await params;
@@ -194,11 +201,30 @@ export const POST = withAuth(
       }
       const { content } = prepared.fields;
 
+      // Message requests: one message until they accept (src/lib/dmRequests.ts).
+      const allowed = await authorizeDmSend(conversationId, String(req.user._id));
+      if (!allowed.ok) {
+        return NextResponse.json(
+          { success: false, code: allowed.code, message: allowed.message },
+          { status: allowed.code === "NOT_FOUND" ? 404 : 403 }
+        );
+      }
+      const { isRequest } = allowed;
+      if (allowed.acceptedNow) {
+        let io = null;
+        try {
+          io = getIO();
+        } catch {
+          // Socket server not reachable from this process — still mark read.
+        }
+        await announceAccepted(io, conversationId, String(req.user._id), recipientId ? String(recipientId) : null);
+      }
+
       // Is the recipient already looking at this exact conversation right
       // now (their own socket has it joined)? If so, treat this message as
       // instantly read for them, same as the socket dm:message handler
       // does — otherwise the unread badge/notification would be wrong the
-      // moment they step away.
+      // moment they step away. Not for a request: no "Seen" until accepted.
       let recipientActive = false;
       try {
         if (recipientId) {
@@ -209,9 +235,10 @@ export const POST = withAuth(
         // treating the recipient as not-active (safe default: they'll get
         // a normal unread message + notification).
       }
+      const readNow = recipientActive && !isRequest;
 
       const readBy = [{ userId: req.user._id, readAt: new Date() }];
-      if (recipientActive && recipientId) {
+      if (readNow && recipientId) {
         readBy.push({ userId: recipientId, readAt: new Date() });
       }
 
@@ -258,7 +285,7 @@ export const POST = withAuth(
             avatar: req.user.avatar ?? null,
           })
         );
-        if (recipientActive && recipientId) {
+        if (readNow && recipientId) {
           io.to(dmRoom).emit("dm:read", {
             conversationId,
             readBy: String(recipientId),
@@ -273,9 +300,10 @@ export const POST = withAuth(
       // Create notification for recipient — unless they're already looking
       // at this conversation live (avoids a redundant/noisy notification).
       if (recipientId && !recipientActive) {
+        const notificationType = isRequest ? "dm_request" : "new_dm";
         const notification = await Notification.create({
           recipient: recipientId,
-          type: "new_dm",
+          type: notificationType,
           refModel: "DirectMessage",
           refId: message._id,
           preview: content.slice(0, 100),
@@ -291,7 +319,7 @@ export const POST = withAuth(
             .to(`user:${String(recipientId)}`)
             .emit("notification:new", {
               _id: notification._id,
-              type: "new_dm",
+              type: notificationType,
               preview: notification.preview,
               actor: notification.actor,
               createdAt: notification.createdAt,
@@ -301,12 +329,12 @@ export const POST = withAuth(
           // Ignore — recipient will still see it next time they load notifications.
         }
 
-        maybeSendDmNotificationEmail(String(recipientId), req.user.name, content).catch(() => {
+        maybeSendDmNotificationEmail(String(recipientId), req.user.name, content, isRequest).catch(() => {
           // Errors are already logged inside the helper.
         });
 
         sendPushToUser(String(recipientId), {
-          title: req.user.name,
+          title: isRequest ? `${req.user.name} sent you a message request` : req.user.name,
           body: content.slice(0, 120),
           url: "/chat",
           tag: `dm-${conversationId}`,

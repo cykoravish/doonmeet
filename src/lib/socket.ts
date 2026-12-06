@@ -22,6 +22,7 @@ import {
 import { getPresenceFor, prepareDmFields, setDmReaction, toDmPayload } from "@/lib/dm";
 import { isDmReaction } from "@/lib/dmShared";
 import { isOwnerId } from "@/lib/owner";
+import { announceAccepted, authorizeDmSend, effectiveStatus, requestViewFor } from "@/lib/dmRequests";
 import { prepareRoomReply } from "@/lib/roomChat";
 import { isSolicitation } from "@/lib/contentFilter";
 
@@ -40,6 +41,8 @@ interface AuthenticatedSocket extends Socket {
 }
 
 let io: SocketServer;
+/** See getIO(): how API routes (a separate module instance) reach the server. */
+const sharedIO = globalThis as typeof globalThis & { __doonmeetIO?: SocketServer };
 
 // Is this user currently connected with the given room joined? Used to
 // avoid spamming a "new message" notification at someone who's already
@@ -77,6 +80,7 @@ export function initSocket(httpServer: HttpServer): SocketServer {
     pingTimeout: 5000,
     pingInterval: 25000,
   });
+  sharedIO.__doonmeetIO = io;
 
   // -------------------------------------------------------
   // Auth middleware — runs before every connection
@@ -253,15 +257,22 @@ export function initSocket(httpServer: HttpServer): SocketServer {
 
         socket.join(`dm:${data.conversationId}`);
 
+        // Looking at a request someone sent me isn't "seen" — they only get
+        // read receipts once I accept (dmRequests.ts → announceAccepted).
+        const view = requestViewFor(conversation, socket.userId);
+        const sendReceipts = view !== "incoming" && view !== "declined";
+
         const now = new Date();
-        await DirectMessage.updateMany(
-          {
-            conversationId: data.conversationId,
-            sender: { $ne: socket.userId },
-            "readBy.userId": { $ne: socket.userId },
-          },
-          { $push: { readBy: { userId: socket.userId, readAt: now } } }
-        );
+        if (sendReceipts) {
+          await DirectMessage.updateMany(
+            {
+              conversationId: data.conversationId,
+              sender: { $ne: socket.userId },
+              "readBy.userId": { $ne: socket.userId },
+            },
+            { $push: { readBy: { userId: socket.userId, readAt: now } } }
+          );
+        }
 
         await Conversation.updateOne(
           { _id: data.conversationId },
@@ -278,7 +289,7 @@ export function initSocket(httpServer: HttpServer): SocketServer {
           const { modifiedCount } = await Notification.updateMany(
             {
               recipient: socket.userId,
-              type: "new_dm",
+              type: { $in: ["new_dm", "dm_request"] },
               "actor.userId": otherParticipantId,
               isRead: false,
             },
@@ -291,11 +302,13 @@ export function initSocket(httpServer: HttpServer): SocketServer {
           }
         }
 
-        socket.to(`dm:${data.conversationId}`).emit("dm:read", {
-          conversationId: data.conversationId,
-          readBy: socket.userId,
-          readAt: now,
-        });
+        if (sendReceipts) {
+          socket.to(`dm:${data.conversationId}`).emit("dm:read", {
+            conversationId: data.conversationId,
+            readBy: socket.userId,
+            readAt: now,
+          });
+        }
       } catch (error) {
         console.error("[socket dm:join] Error:", error);
       }
@@ -327,8 +340,8 @@ export function initSocket(httpServer: HttpServer): SocketServer {
       const rawContent = typeof data?.content === "string" ? data.content.replace(/<[^>]*>/g, "").trim() : "";
       if (!isProfileShare && (!rawContent || rawContent.length > 1000)) return;
 
-      // Flood control — same limit as the REST send route.
-      if (isRateLimited(DM_LIMIT, socket.userId)) {
+      // Flood control — same limit as the REST send route. The owner has no limits.
+      if (!isOwnerId(socket.userId) && isRateLimited(DM_LIMIT, socket.userId)) {
         socket.emit("dm:slow_down", { conversationId: data.conversationId });
         return;
       }
@@ -375,15 +388,32 @@ export function initSocket(httpServer: HttpServer): SocketServer {
         }
         const { content } = prepared.fields;
 
+        // Message requests: one message until they accept (dmRequests.ts).
+        const allowed = await authorizeDmSend(data.conversationId, socket.userId);
+        if (!allowed.ok) {
+          socket.emit("dm:error", {
+            conversationId: data.conversationId,
+            code: allowed.code,
+            message: allowed.message,
+          });
+          return;
+        }
+        const { isRequest } = allowed;
+        if (allowed.acceptedNow) {
+          await announceAccepted(io, data.conversationId, socket.userId, String(recipientId));
+        }
+
         const dmRoom = `dm:${data.conversationId}`;
         // Is the recipient already looking at this exact conversation right
         // now? If so, treat the message as instantly read for them — both
         // the unread badge and any notification should reflect that they've
         // already seen it live, not that it's still waiting to be read.
+        // Except a request: no "Seen" until they accept.
         const recipientActive = isUserActiveInRoom(io, dmRoom, String(recipientId));
+        const readNow = recipientActive && !isRequest;
 
         const readBy = [{ userId: socket.userId, readAt: new Date() }];
-        if (recipientActive) {
+        if (readNow) {
           readBy.push({ userId: recipientId, readAt: new Date() });
         }
 
@@ -419,7 +449,7 @@ export function initSocket(httpServer: HttpServer): SocketServer {
 
         io.to(dmRoom).emit("dm:message", messagePayload);
 
-        if (recipientActive) {
+        if (readNow) {
           // Let the sender's UI show an instant "read" state for this message.
           socket.emit("dm:read", {
             conversationId: data.conversationId,
@@ -434,9 +464,10 @@ export function initSocket(httpServer: HttpServer): SocketServer {
         // make the bell count drift out of sync with what's actually
         // unread).
         if (!recipientActive) {
+          const notificationType = isRequest ? "dm_request" : "new_dm";
           const notification = await Notification.create({
             recipient: recipientId,
-            type: "new_dm",
+            type: notificationType,
             refModel: "DirectMessage",
             refId: message._id,
             preview: content.slice(0, 100),
@@ -449,7 +480,7 @@ export function initSocket(httpServer: HttpServer): SocketServer {
 
           io.to(`user:${String(recipientId)}`).emit("notification:new", {
             _id: notification._id,
-            type: "new_dm",
+            type: notificationType,
             preview: notification.preview,
             actor: notification.actor,
             createdAt: notification.createdAt,
@@ -459,12 +490,12 @@ export function initSocket(httpServer: HttpServer): SocketServer {
           // Fire-and-forget — only actually sends if the recipient is
           // genuinely offline and not within the cooldown window (see
           // maybeSendDmNotificationEmail in src/lib/email.ts).
-          maybeSendDmNotificationEmail(String(recipientId), socket.name, content).catch(() => {
+          maybeSendDmNotificationEmail(String(recipientId), socket.name, content, isRequest).catch(() => {
             // Errors are already logged inside the helper.
           });
 
           sendPushToUser(String(recipientId), {
-            title: socket.name,
+            title: isRequest ? `${socket.name} sent you a message request` : socket.name,
             body: content.slice(0, 120),
             url: "/chat",
             tag: `dm-${data.conversationId}`,
@@ -506,9 +537,16 @@ export function initSocket(httpServer: HttpServer): SocketServer {
             _id: data.conversationId,
             participants: socket.userId,
           })
-            .select("participants")
-            .lean<{ participants: unknown[] }>();
+            .select("participants status requestedBy lastMessage")
+            .lean<{
+              participants: unknown[];
+              status?: "pending" | "accepted" | "declined";
+              requestedBy?: unknown;
+              lastMessage?: { sentAt?: Date | null };
+            }>();
           if (!conversation) return reply({ ok: false, code: "NOT_FOUND" });
+          // No reactions on a request — a ❤️ would tell them it was seen.
+          if (effectiveStatus(conversation) !== "accepted") return reply({ ok: false, code: "REQUEST" });
 
           const otherId = conversation.participants.map(String).find((p) => p !== socket.userId);
           if (otherId && (await isBlockedEitherWay(socket.userId, otherId))) {
@@ -629,6 +667,9 @@ export function initSocket(httpServer: HttpServer): SocketServer {
 }
 
 export function getIO(): SocketServer {
-  if (!io) throw new Error("Socket.io not initialized");
-  return io;
+  // API routes run in Next's own copy of this module, where `io` was never
+  // set — the server is shared through globalThis (same process).
+  const server = io ?? sharedIO.__doonmeetIO;
+  if (!server) throw new Error("Socket.io not initialized");
+  return server;
 }

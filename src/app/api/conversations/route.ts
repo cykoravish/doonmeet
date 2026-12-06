@@ -9,6 +9,16 @@ import { withAuth, AuthenticatedRequest } from "@/middleware/auth";
 import { validateBody } from "@/middleware/validate";
 import { generalLimiter } from "@/middleware/rateLimit";
 import { createConversationSchema } from "@/validations/directMessage";
+import { initialRequestFields, requestViewFor } from "@/lib/dmRequests";
+
+/** requestView already says who asked whom — the raw request fields stay on the server. */
+function withoutRequestFields<T extends object>(conv: T): Omit<T, "status" | "requestedBy" | "requestedAt"> {
+  const copy = { ...conv } as Record<string, unknown>;
+  delete copy.status;
+  delete copy.requestedBy;
+  delete copy.requestedAt;
+  return copy as Omit<T, "status" | "requestedBy" | "requestedAt">;
+}
 
 // GET /api/conversations
 export const GET = withAuth(async (req: AuthenticatedRequest) => {
@@ -18,8 +28,12 @@ export const GET = withAuth(async (req: AuthenticatedRequest) => {
   try {
     await connectDB();
 
+    // Left out: chats nobody has written in yet (opening someone's chat
+    // shouldn't put it in their list), and requests I deleted.
     const conversations = await Conversation.find({
       participants: req.user._id,
+      "lastMessage.sentAt": { $ne: null },
+      $nor: [{ status: "declined", requestedBy: { $ne: req.user._id } }],
     })
       .sort({ updatedAt: -1 }) // most recent first
       .limit(50) // max 50 conversations in inbox
@@ -28,16 +42,20 @@ export const GET = withAuth(async (req: AuthenticatedRequest) => {
 
     // Shape response — add unread count for current user
     const userId = String(req.user._id);
-    const shaped = conversations.map((conv) => ({
-      ...conv,
-      unreadCount: conv.unreadCount?.get
-        ? (conv.unreadCount.get(userId) ?? 0)
-        : ((conv.unreadCount as Record<string, number>)?.[userId] ?? 0),
-      // Remove the other participant's unread count from response
-      otherParticipant: conv.participants.find(
-        (p: { _id: { toString(): string } }) => p._id.toString() !== userId
-      ),
-    }));
+    const shaped = conversations
+      .map((conv) => ({
+        ...conv,
+        unreadCount: conv.unreadCount?.get
+          ? (conv.unreadCount.get(userId) ?? 0)
+          : ((conv.unreadCount as Record<string, number>)?.[userId] ?? 0),
+        // Remove the other participant's unread count from response
+        otherParticipant: conv.participants.find(
+          (p: { _id: { toString(): string } }) => p._id.toString() !== userId
+        ),
+        // Message requests — see src/lib/dmRequests.ts.
+        requestView: requestViewFor(conv, userId),
+      }))
+      .map(withoutRequestFields);
 
     return NextResponse.json({ success: true, conversations: shaped }, { status: 200 });
   } catch (error) {
@@ -92,6 +110,8 @@ export const POST = withAuth(async (req: AuthenticatedRequest) => {
             participantsKey,
             unreadCount: {},
             lastMessage: { content: null, sentAt: null, senderId: null },
+            // A new chat starts as a message request (none with the owner).
+            ...initialRequestFields(participants),
           },
         },
         {
@@ -120,7 +140,10 @@ export const POST = withAuth(async (req: AuthenticatedRequest) => {
     return NextResponse.json(
       {
         success: true,
-        conversation,
+        conversation: {
+          ...withoutRequestFields(conversation.toObject()),
+          requestView: requestViewFor(conversation, String(req.user._id)),
+        },
         isNew: !conversation.lastMessage.sentAt, // tells frontend if this is a fresh conversation
       },
       { status: 200 }

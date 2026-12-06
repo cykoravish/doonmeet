@@ -2,6 +2,8 @@ import mongoose, { Document, Schema } from "mongoose";
 
 export type NotificationType =
   | "new_dm"
+  /** Someone's first message to the recipient — a message request (src/lib/dmRequests.ts). */
+  | "dm_request"
   | "event_comment"
   | "comment_reply"
   | "new_event"
@@ -36,6 +38,7 @@ const NotificationSchema = new Schema<INotification>(
       type: String,
       enum: [
         "new_dm",
+        "dm_request",
         "event_comment",
         "comment_reply",
         "new_event",

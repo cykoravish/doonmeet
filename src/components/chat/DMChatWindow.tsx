@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Ban,
   ChevronUp,
+  Clock,
   Flag,
   Loader2,
   MoreVertical,
@@ -27,7 +28,8 @@ import { DayDivider, JumpToLatestButton, TypingBubble } from "./ChatListParts";
 import SafetySheet from "@/components/safety/SafetySheet";
 import { fetchBlockStatus, setBlocked, type BlockStatus } from "@/lib/safety-client";
 import { activityLabel } from "@/lib/activity";
-import { replyPreviewText, type DmReactionEntry } from "@/lib/dmShared";
+import { replyPreviewText, type DmReactionEntry, type RequestView } from "@/lib/dmShared";
+import { buttonClasses } from "@/components/ui/Button";
 import { useToast } from "@/providers/toast-provider";
 import type { DMMessage, PresenceInfo } from "./dmTypes";
 
@@ -51,6 +53,11 @@ interface DMChatWindowProps {
   presence?: PresenceInfo | null;
   onBack?: () => void;
   onMessageSent?: (conversationId: string, message: DMMessage) => void;
+  /** Message-request state as I see it (src/lib/dmRequests.ts), owned by MessagesPanel. */
+  requestView?: RequestView;
+  onRequestViewChange?: (view: RequestView) => void;
+  /** I deleted (or blocked) their request. `close` → close the chat too. */
+  onRequestDeclined?: (close: boolean) => void;
 }
 
 /** Id of the newest message the other person has read (from history). */
@@ -78,6 +85,9 @@ export default function DMChatWindow({
   presence,
   onBack,
   onMessageSent,
+  requestView = "none",
+  onRequestViewChange,
+  onRequestDeclined,
 }: DMChatWindowProps) {
   const { showToast } = useToast();
   const [messages, setMessages] = useState<DMMessage[]>([]);
@@ -135,10 +145,44 @@ export default function DMChatWindow({
   const socket = useSocket(currentUser._id);
   const socketRef = useRef(socket);
   const messagesRef = useRef(messages);
+  // Read by the socket handlers, which are set up once per conversation.
+  const requestViewRef = useRef(requestView);
+  const onRequestViewChangeRef = useRef(onRequestViewChange);
   useEffect(() => {
     socketRef.current = socket;
     messagesRef.current = messages;
+    requestViewRef.current = requestView;
+    onRequestViewChangeRef.current = onRequestViewChange;
   });
+
+  /** The first message in a fresh chat makes it a request — mine or theirs. */
+  const noteFirstMessage = useCallback(
+    (senderId: string) => {
+      if (requestViewRef.current !== "empty") return;
+      const next: RequestView = senderId === currentUser._id ? "outgoing" : "incoming";
+      requestViewRef.current = next;
+      onRequestViewChangeRef.current?.(next);
+    },
+    [currentUser._id]
+  );
+
+  /** Server said no because of the request rules. True if it was that. */
+  const handleRequestRefusal = useCallback(
+    (code: string | undefined, message: string | undefined) => {
+      if (code === "REQUEST_PENDING") {
+        requestViewRef.current = "outgoing";
+        onRequestViewChangeRef.current?.("outgoing");
+        showToast(message || "Wait for them to accept your message request.", "info");
+        return true;
+      }
+      if (code === "REQUEST_LIMIT") {
+        showToast(message || "You've sent a lot of message requests today. Try again tomorrow.", "error");
+        return true;
+      }
+      return false;
+    },
+    [showToast]
+  );
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingEmitRef = useRef(0);
@@ -199,6 +243,7 @@ export default function DMChatWindow({
       if (message.conversationId !== conversationId) return;
       latestIdRef.current = message._id;
       setMessages((prev) => appendUnique(prev, message));
+      noteFirstMessage(message.sender._id);
       if (message.sender._id !== currentUser._id) {
         setOtherTyping(false);
         // Replying means they've seen everything before this.
@@ -238,9 +283,12 @@ export default function DMChatWindow({
       if (data.conversationId === conversationId) refreshBlockStatus();
     }
 
-    // Server refused a message for another reason (e.g. a shared profile was deleted).
-    function handleError(data: { conversationId: string; message?: string }) {
-      if (data.conversationId === conversationId) showToast(data.message || "Couldn't send that.", "error");
+    // Server refused a message for another reason (a request still waiting,
+    // the daily request limit, a shared profile that was deleted…).
+    function handleError(data: { conversationId: string; code?: string; message?: string }) {
+      if (data.conversationId !== conversationId) return;
+      if (handleRequestRefusal(data.code, data.message)) return;
+      showToast(data.message || "Couldn't send that.", "error");
     }
 
     socket.on("dm:message", handleMessage);
@@ -347,8 +395,11 @@ export default function DMChatWindow({
         if (d.success) {
           latestIdRef.current = d.message._id;
           setMessages((prev) => appendUnique(prev, d.message));
+          noteFirstMessage(currentUser._id);
         } else if (d.code === "BLOCKED") {
           refreshBlockStatus();
+        } else if (handleRequestRefusal(d.code, d.message)) {
+          // handled
         } else if (d.message) {
           showToast(d.message, "error");
         }
@@ -402,6 +453,11 @@ export default function DMChatWindow({
       const me = currentUser._id;
       const msg = messagesRef.current.find((m) => m._id === messageId);
       if (!msg) return;
+      // A reaction on a request would tell them it was seen.
+      if (requestViewRef.current !== "none") {
+        showToast("Reactions open up once the request is accepted.", "info");
+        return;
+      }
       if (!s?.connected) {
         showToast("You're offline — try again in a moment.", "error");
         return;
@@ -468,6 +524,58 @@ export default function DMChatWindow({
   }, [messages, currentUser._id]);
 
   const isBlocked = !!blockStatus && (blockStatus.blockedByMe || blockStatus.blockedMe);
+
+  // ---- Message requests (src/lib/dmRequests.ts) ----
+  // Their request to me: Accept / Delete / Block instead of the composer.
+  const isIncomingRequest = requestView === "incoming" || requestView === "declined";
+  // My request, sent: nothing more until they accept.
+  const waitingForAccept =
+    requestView === "outgoing" && messages.some((m) => m.sender._id === currentUser._id);
+  const [answering, setAnswering] = useState<"accept" | "decline" | null>(null);
+
+  async function answerRequest(action: "accept" | "decline"): Promise<boolean> {
+    setAnswering(action);
+    try {
+      const res = await fetch(`/api/conversations/${conversationId}/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const d = await res.json();
+      if (!d.success) {
+        showToast(d.message || "Something went wrong. Try again.", "error");
+        return false;
+      }
+      return true;
+    } catch {
+      showToast("You're offline — try again in a moment.", "error");
+      return false;
+    } finally {
+      setAnswering(null);
+    }
+  }
+
+  async function handleAccept() {
+    if (!(await answerRequest("accept"))) return;
+    requestViewRef.current = "none";
+    onRequestViewChange?.("none");
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  async function handleDecline() {
+    if (!(await answerRequest("decline"))) return;
+    showToast("Request deleted", "success");
+    onRequestDeclined?.(true);
+  }
+
+  // Blocking from a request also deletes it, so it leaves Requests; the
+  // chat stays open to show the blocked notice.
+  function handleBlockedFromSheet() {
+    setBlockStatus((prev) => ({ blockedMe: prev?.blockedMe ?? false, blockedByMe: true }));
+    if (isIncomingRequest) {
+      answerRequest("decline").then((ok) => ok && onRequestDeclined?.(false));
+    }
+  }
 
   // ✓✓ on every message of mine up to the newest one they've read, ✓ after it.
   const seenIndex = useMemo(
@@ -612,9 +720,7 @@ export default function DMChatWindow({
           refId={lastTheirMessageId}
           alreadyBlocked={!!blockStatus?.blockedByMe}
           onClose={() => setSheet(null)}
-          onBlocked={() =>
-            setBlockStatus((prev) => ({ blockedMe: prev?.blockedMe ?? false, blockedByMe: true }))
-          }
+          onBlocked={handleBlockedFromSheet}
         />
       )}
 
@@ -636,7 +742,11 @@ export default function DMChatWindow({
                 <Avatar name={otherParticipant.name} src={otherParticipant.avatar} size={72} />
               </PhotoViewButton>
               <p className="mt-3 text-lg font-bold">Say hi to {firstName}!</p>
-              <p className="mt-1 text-[15px] text-muted">This is the start of your conversation.</p>
+              <p className="mt-1 max-w-xs text-[15px] text-muted">
+                {requestView === "empty"
+                  ? `${firstName} gets this as a message request. You can send one message until they accept.`
+                  : "This is the start of your conversation."}
+              </p>
               {!isBlocked && (
                 <div className="mt-5 flex flex-wrap justify-center gap-2" role="group" aria-label="Quick hellos">
                   {QUICK_STARTS.map((text) => (
@@ -694,7 +804,7 @@ export default function DMChatWindow({
                         onToggleReaction={toggleReaction}
                         onJumpTo={jumpToMessage}
                         receipt={isOwn ? (row.index <= seenIndex ? "seen" : "sent") : undefined}
-                        onHeart={isBlocked ? undefined : heartMessage}
+                        onHeart={isBlocked || requestView !== "none" ? undefined : heartMessage}
                       />
                     );
                   })}
@@ -729,6 +839,50 @@ export default function DMChatWindow({
               Unblock
             </button>
           )}
+        </div>
+      ) : isIncomingRequest ? (
+        // Their message request: nothing is sent back until I choose.
+        <div className="border-t border-border bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:pb-3">
+          <p className="text-[15px] font-bold text-text">{firstName} wants to chat with you</p>
+          <p className="mt-0.5 text-[13px] text-muted">
+            They won&apos;t know you&apos;ve seen this until you accept.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setSheet("block")}
+              disabled={!!answering}
+              className={buttonClasses("ghost", "md", "shrink-0 text-danger hover:text-danger")}
+            >
+              <Ban size={17} aria-hidden="true" />
+              Block
+            </button>
+            <button
+              type="button"
+              onClick={handleDecline}
+              disabled={!!answering}
+              className={buttonClasses("secondary", "md", "min-w-0 flex-1")}
+            >
+              {answering === "decline" && <Loader2 size={17} className="animate-spin" aria-hidden="true" />}
+              Delete
+            </button>
+            <button
+              type="button"
+              onClick={handleAccept}
+              disabled={!!answering}
+              className={buttonClasses("primary", "md", "min-w-0 flex-1")}
+            >
+              {answering === "accept" && <Loader2 size={17} className="animate-spin" aria-hidden="true" />}
+              Accept
+            </button>
+          </div>
+        </div>
+      ) : waitingForAccept ? (
+        <div className="flex items-center gap-3 border-t border-border bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:pb-3">
+          <Clock size={20} className="shrink-0 text-muted" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-[15px] text-muted">
+            Request sent. You can send more messages once {firstName} accepts.
+          </p>
         </div>
       ) : (
         <div className="border-t border-border bg-surface px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-3">

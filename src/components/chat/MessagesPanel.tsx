@@ -2,13 +2,15 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { Loader2, MessageCircle, Users } from "lucide-react";
+import { ArrowLeft, Inbox, Loader2, MessageCircle, Users } from "lucide-react";
+import IconButton from "@/components/ui/IconButton";
 import ConversationListItem, { type ConversationSummary } from "./ConversationListItem";
 import DMChatWindow from "./DMChatWindow";
 import Alert from "@/components/ui/Alert";
 import { buttonClasses } from "@/components/ui/Button";
 import { onConnected, useSocket } from "@/lib/socket-client";
 import type { PresenceInfo } from "./dmTypes";
+import type { RequestView } from "@/lib/dmShared";
 
 interface CurrentUser {
   _id: string;
@@ -91,10 +93,15 @@ export default function MessagesPanel({
           lastMessage: conv.lastMessage,
           unreadCount: 0,
           otherParticipant: conv.participants.find((p: { _id: string }) => p._id !== userId),
+          requestView: conv.requestView,
         };
         setConversations((prev) => {
           const exists = prev.some((c) => c._id === shaped._id);
-          return exists ? prev : [shaped, ...prev];
+          // Already listed → refresh its request state (e.g. a request I'd
+          // deleted is one I can accept again from here).
+          return exists
+            ? prev.map((c) => (c._id === shaped._id ? { ...c, requestView: shaped.requestView } : c))
+            : [shaped, ...prev];
         });
         setSelectedId(shaped._id);
       })
@@ -130,6 +137,23 @@ export default function MessagesPanel({
     setSelectedId(id);
     setConversations((prev) => prev.map((c) => (c._id === id ? { ...c, unreadCount: 0 } : c)));
   }
+
+  // ---- Message requests (src/lib/dmRequests.ts) ----
+  const [showRequests, setShowRequests] = useState(false);
+
+  const setRequestView = useCallback((id: string, requestView: RequestView) => {
+    setConversations((prev) => prev.map((c) => (c._id === id ? { ...c, requestView } : c)));
+  }, []);
+
+  // I deleted a request: it leaves the list. `close` also closes the chat
+  // (after Block the chat stays open to show the blocked notice).
+  function handleRequestDeclined(id: string, close: boolean) {
+    setRequestView(id, "declined");
+    if (close) setSelectedId(null);
+  }
+
+  const requests = conversations.filter((c) => c.requestView === "incoming");
+  const inbox = conversations.filter((c) => c.requestView !== "incoming" && c.requestView !== "declined");
 
   // ---- Online status of everyone in the list (dots + the open chat's header) ----
   // This panel is the ONLY place that watches — the open chat reads from here —
@@ -180,6 +204,18 @@ export default function MessagesPanel({
       socket.emit("presence:unwatch", { userIds });
     };
   }, [socket, watchKey]);
+
+  // A request was accepted (by me in another tab, or by them) → normal chat.
+  useEffect(() => {
+    if (!socket) return;
+    function handleAccepted(data: { conversationId: string }) {
+      setRequestView(data.conversationId, "none");
+    }
+    socket.on("dm:accepted", handleAccepted);
+    return () => {
+      socket.off("dm:accepted", handleAccepted);
+    };
+  }, [socket, setRequestView]);
 
   /** Live state if we have it, else what the conversations API said at load. */
   function presenceOf(conv: ConversationSummary): PresenceInfo | null {
@@ -238,7 +274,37 @@ export default function MessagesPanel({
               </div>
             ))}
           </div>
-        ) : conversations.length === 0 ? (
+        ) : showRequests ? (
+          // ---- Message requests ----
+          <div>
+            <div className="flex items-center gap-1 pb-1">
+              <IconButton label="Back to messages" variant="ghost" onClick={() => setShowRequests(false)}>
+                <ArrowLeft size={22} />
+              </IconButton>
+              <h2 className="text-base font-bold">Message requests</h2>
+            </div>
+            <p className="px-3 pb-2 text-[13px] text-muted">
+              They won&apos;t know you&apos;ve seen their message until you accept.
+            </p>
+            {requests.length === 0 ? (
+              <p className="px-3 py-8 text-center text-[15px] text-muted">No requests right now.</p>
+            ) : (
+              <ul className="flex flex-col gap-0.5">
+                {requests.map((conv) => (
+                  <li key={conv._id}>
+                    <ConversationListItem
+                      conversation={conv}
+                      isActive={conv._id === selectedId}
+                      currentUserId={currentUser._id}
+                      isOnline={!!presenceOf(conv)?.isOnline}
+                      onClick={() => handleSelect(conv._id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : inbox.length === 0 && requests.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center px-6 py-16 text-center">
             <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-[18px] bg-primary-soft text-primary-fg">
               <MessageCircle size={26} aria-hidden="true" />
@@ -254,7 +320,29 @@ export default function MessagesPanel({
           </div>
         ) : (
           <ul className="flex flex-col gap-0.5">
-            {conversations.map((conv) => (
+            {requests.length > 0 && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setShowRequests(true)}
+                  className="flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
+                >
+                  <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-fg">
+                    <Inbox size={22} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base font-bold text-text">Message requests</span>
+                    <span className="block truncate text-sm text-muted">
+                      {requests.length === 1 ? "1 person wants" : `${requests.length} people want`} to chat with you
+                    </span>
+                  </span>
+                  <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary">
+                    {requests.length > 9 ? "9+" : requests.length}
+                  </span>
+                </button>
+              </li>
+            )}
+            {inbox.map((conv) => (
               <li key={conv._id}>
                 <ConversationListItem
                   conversation={conv}
@@ -280,6 +368,9 @@ export default function MessagesPanel({
             presence={presenceOf(selectedConversation!)}
             onBack={() => setSelectedId(null)}
             onMessageSent={handleNewIncomingMessage}
+            requestView={selectedConversation!.requestView ?? "none"}
+            onRequestViewChange={(view) => setRequestView(selectedConversation!._id, view)}
+            onRequestDeclined={(close) => handleRequestDeclined(selectedConversation!._id, close)}
           />
         ) : (
           <div className="hidden h-full flex-col items-center justify-center text-center md:flex">

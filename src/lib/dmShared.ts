@@ -31,6 +31,12 @@ export interface DmReactionEntry {
 
 export type DmMessageType = "text" | "profile";
 
+/**
+ * How the viewer sees a conversation's message-request state — see
+ * src/lib/dmRequests.ts for what each one means.
+ */
+export type RequestView = "none" | "empty" | "incoming" | "outgoing" | "declined";
+
 /** Longest quoted text kept with a reply. */
 export const DM_REPLY_PREVIEW_MAX = 120;
 
