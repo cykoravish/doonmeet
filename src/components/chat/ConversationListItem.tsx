@@ -1,4 +1,5 @@
 import Avatar from "@/components/ui/Avatar";
+import type { RequestView } from "@/lib/dmShared";
 
 export interface ConversationSummary {
   _id: string;
@@ -15,6 +16,8 @@ export interface ConversationSummary {
     senderId: string | null;
   };
   unreadCount: number;
+  /** Message-request state as I see it (src/lib/dmRequests.ts). */
+  requestView?: RequestView;
 }
 
 interface ConversationListItemProps {
