@@ -9,6 +9,7 @@ import { connectDB } from "@/lib/db";
 import { DirectMessage } from "@/models/DirectMessage";
 import { User } from "@/models/User";
 import { Block } from "@/models/Block";
+import { isOwnerId } from "@/lib/owner";
 import {
   replyPreviewText,
   sharedProfileText,
@@ -217,7 +218,7 @@ export async function getPresenceFor(
     const id = String(u._id);
     if (hidden.has(id) || u.isDeleted) continue;
     visible[id] = {
-      isOnline: !!u.isOnline,
+      isOnline: !!u.isOnline || isOwnerId(id), // owner always shows online (lib/owner.ts)
       lastSeenAt: u.lastSeenAt ? new Date(u.lastSeenAt).toISOString() : null,
     };
   }

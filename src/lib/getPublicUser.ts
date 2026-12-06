@@ -3,6 +3,7 @@ import { User } from "@/models/User";
 import { CommunityMember } from "@/models/CommunityMember";
 import { EventRSVP } from "@/models/EventRSVP";
 import { PlaceReview } from "@/models/PlaceReview";
+import { isOwnerId } from "@/lib/owner";
 
 // Shared by the /users/[userId] page (direct DB call, no self-fetch) and the
 // /api/users/[userId] route (HTTP, used by client components).
@@ -42,7 +43,9 @@ export async function getPublicUser(userId: string) {
       lookingFor: user.lookingFor,
       createdAt: user.createdAt,
       lastSeenAt: user.lastSeenAt,
-      isOnline: !!user.isOnline,
+      // The owner always shows online and gets a "Founder" badge (lib/owner.ts).
+      isOnline: !!user.isOnline || isOwnerId(user._id),
+      isOwner: isOwnerId(user._id),
       isSupporter: !!user.supporterSince,
       stats: {
         communities: communitiesCount,

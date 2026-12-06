@@ -8,6 +8,7 @@ import { withGuestAllowed, AuthenticatedRequest } from "@/middleware/auth";
 import { validateQuery } from "@/middleware/validate";
 import { generalLimiter } from "@/middleware/rateLimit";
 import { listUsersSchema } from "@/validations/user";
+import { OWNER_USER_ID, isOwnerId } from "@/lib/owner";
 
 export const GET = withGuestAllowed(async (req: AuthenticatedRequest) => {
   const limited = generalLimiter(req, String(req.user?._id ?? "guest"));
@@ -43,27 +44,36 @@ export const GET = withGuestAllowed(async (req: AuthenticatedRequest) => {
       $or: [{ email: { $ne: null } }, { passwordHash: { $ne: null } }, { googleId: { $ne: null } }],
     };
 
-    // Never show the viewer themselves in "meet other people" list
-    if (req.user) query._id = { $ne: req.user._id };
-
     if (search) {
       // Escape regex special characters — search is free text from the client
       const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       query.name = { $regex: escaped, $options: "i" };
     }
 
+    // The owner is pinned to the top of page 1 as always online (see
+    // lib/owner.ts), so they're left out of the normal paging below. Same
+    // filters (search), so they only show when they match. Neither list
+    // ever includes the viewer themselves.
+    const viewerId = req.user ? String(req.user._id) : null;
+    const pagedQuery = { ...query, _id: { $nin: viewerId ? [viewerId, OWNER_USER_ID] : [OWNER_USER_ID] } };
+    const ownerQuery = page === 1 && !isOwnerId(viewerId) ? { ...query, _id: OWNER_USER_ID } : null;
+
     // Fetch one extra doc to know if there's a next page without a
     // separate (and, at scale, expensive) countDocuments() call.
     const skip = (page - 1) * limit;
-    const docs = await User.find(query)
-      .select("name avatar bio isOnline lastSeenAt")
-      .sort({ isOnline: -1, name: 1 })
-      .skip(skip)
-      .limit(limit + 1)
-      .lean();
+    const [docs, owner] = await Promise.all([
+      User.find(pagedQuery)
+        .select("name avatar bio isOnline lastSeenAt")
+        .sort({ isOnline: -1, name: 1 })
+        .skip(skip)
+        .limit(limit + 1)
+        .lean(),
+      ownerQuery ? User.findOne(ownerQuery).select("name avatar bio lastSeenAt").lean() : null,
+    ]);
 
     const hasMore = docs.length > limit;
-    const users = docs.slice(0, limit);
+    const users: Record<string, unknown>[] = docs.slice(0, limit);
+    if (owner) users.unshift({ ...owner, isOnline: true, isOwner: true });
 
     return NextResponse.json({ success: true, users, page, hasMore }, { status: 200 });
   } catch (error) {
