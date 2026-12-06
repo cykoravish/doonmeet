@@ -21,6 +21,7 @@ import {
 } from "@/lib/rateLimitStore";
 import { getPresenceFor, prepareDmFields, setDmReaction, toDmPayload } from "@/lib/dm";
 import { isDmReaction } from "@/lib/dmShared";
+import { isOwnerId } from "@/lib/owner";
 import { prepareRoomReply } from "@/lib/roomChat";
 import { isSolicitation } from "@/lib/contentFilter";
 
@@ -606,7 +607,9 @@ export function initSocket(httpServer: HttpServer): SocketServer {
 
         await User.updateOne({ _id: socket.userId }, update);
 
-        if (wasLastSocket) {
+        // The owner always shows online (lib/owner.ts). The DB still records
+        // them as offline, so DM emails keep reaching them.
+        if (wasLastSocket && !isOwnerId(socket.userId)) {
           io.to("presence:room").to(presenceRoomFor(socket.userId)).emit("presence:update", {
             userId: socket.userId,
             isOnline: false,

@@ -30,6 +30,7 @@ import {
 } from "@/lib/profile";
 import { CATEGORY_ICONS } from "@/lib/communityCategories";
 import SupporterBadge from "@/components/support/SupporterBadge";
+import FounderBadge from "@/components/profile/FounderBadge";
 import ProfileBanner from "@/components/profile/ProfileBanner";
 import PhotoViewButton from "@/components/ui/PhotoViewButton";
 import { buttonClasses } from "@/components/ui/Button";
@@ -65,6 +66,7 @@ interface PublicProfile {
   lastSeenAt: string | null;
   isOnline: boolean;
   isSupporter: boolean;
+  isOwner: boolean;
   stats: { communities: number; events: number; reviews: number };
   gender?: string | null;
   address?: string;
@@ -191,6 +193,7 @@ export default async function PublicProfilePage({ params }: UserProfilePageProps
               currentUserId={currentUserId}
               userId={userId}
               name={user.name}
+              messageLabel={user.isOwner ? "Say hi 👋" : undefined}
             />
           </div>
         </div>
@@ -201,6 +204,7 @@ export default async function PublicProfilePage({ params }: UserProfilePageProps
             <h1 className="font-display text-[28px] leading-tight font-extrabold wrap-anywhere sm:text-[34px]">
               {user.name}
             </h1>
+            {user.isOwner && <FounderBadge />}
             {user.isSupporter && <SupporterBadge />}
           </div>
 
@@ -237,9 +241,28 @@ export default async function PublicProfilePage({ params }: UserProfilePageProps
               currentUserId={currentUserId}
               userId={userId}
               name={user.name}
+              messageLabel={user.isOwner ? "Say hi 👋" : undefined}
               fullWidth
             />
           </div>
+        )}
+
+        {/* ---------- Founder hello (owner's profile, seen by others) ----------
+            Text only: the Message button is right there in the header
+            (desktop) and the bottom bar (mobile). */}
+        {user.isOwner && !isOwnProfile && (
+          <section
+            aria-labelledby="founder-hello"
+            className="mt-5 rounded-[20px] border border-primary/20 bg-primary-soft p-4"
+          >
+            <h2 id="founder-hello" className="text-[16px] font-extrabold text-primary-fg">
+              Hey, I made DoonMeet 👋
+            </h2>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-text/85">
+              Just a regular Doon local like you. New in town, looking for plans, or just bored? Say hi
+              anytime, I usually reply quick.
+            </p>
+          </section>
         )}
 
         {/* ---------- In common ---------- */}
@@ -403,6 +426,7 @@ export default async function PublicProfilePage({ params }: UserProfilePageProps
             currentUserId={currentUserId}
             userId={userId}
             name={user.name}
+            messageLabel={user.isOwner ? "Say hi 👋" : undefined}
             fullWidth
             menuPlacement="up"
           />
@@ -505,6 +529,7 @@ function ProfileAction({
   currentUserId,
   userId,
   name,
+  messageLabel,
   fullWidth,
   menuPlacement = "down",
 }: {
@@ -512,6 +537,8 @@ function ProfileAction({
   currentUserId: string | null;
   userId: string;
   name: string;
+  /** Overrides "Message <first name>" (the owner's account is "Doon Meet"). */
+  messageLabel?: string;
   fullWidth?: boolean;
   menuPlacement?: "down" | "up";
 }) {
@@ -535,7 +562,7 @@ function ProfileAction({
           className={buttonClasses("primary", "md", fullWidth ? "min-w-0 flex-1" : "")}
         >
           <MessageCircle size={17} aria-hidden="true" />
-          <span className="truncate">Message {name.split(" ")[0]}</span>
+          <span className="truncate">{messageLabel ?? `Message ${name.split(" ")[0]}`}</span>
         </Link>
         <ProfileSafetyMenu user={{ _id: userId, name }} placement={menuPlacement} />
       </div>

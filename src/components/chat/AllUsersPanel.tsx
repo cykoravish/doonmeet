@@ -158,7 +158,8 @@ export default function AllUsersPanel({ open, onClose, currentUserId = null, can
     function handlePresenceUpdate(update: PresenceUpdate) {
       setUsers((prev) =>
         prev.map((u) =>
-          u._id === update.userId
+          // The owner stays online whatever the socket says (lib/owner.ts).
+          u._id === update.userId && !u.isOwner
             ? { ...u, isOnline: update.isOnline, lastSeenAt: update.lastSeenAt ?? u.lastSeenAt }
             : u
         )

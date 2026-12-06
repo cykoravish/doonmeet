@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
+import FounderBadge from "@/components/profile/FounderBadge";
 
 export interface MemberUser {
   _id: string;
@@ -9,6 +10,8 @@ export interface MemberUser {
   bio?: string;
   isOnline: boolean;
   lastSeenAt: string;
+  /** The person who made DoonMeet — always shown online, with a badge. */
+  isOwner?: boolean;
 }
 
 function formatLastSeen(dateStr: string): string {
@@ -41,7 +44,10 @@ export default function UserListItem({ user, canMessage = false }: UserListItemP
       <Link href={`/users/${user._id}`} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
         <Avatar name={user.name} src={user.avatar} size={46} online={user.isOnline} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold text-text">{user.name}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[15px] font-semibold text-text">{user.name}</span>
+            {user.isOwner && <FounderBadge size="sm" />}
+          </span>
           <span
             className={`block truncate text-[13px] ${
               user.isOnline ? "font-semibold text-primary-fg" : "text-muted"
