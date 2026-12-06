@@ -46,8 +46,8 @@ export default async function HomePage() {
         <LiveChatCard onlineCount={data.onlineCount} />
         <QuickActions />
         <LatestPosts posts={data.posts} isLoggedIn />
-        <UpcomingEvents events={data.events} isLoggedIn />
         <InstagramCard />
+        <UpcomingEvents events={data.events} isLoggedIn />
         <CommunitiesStrip communities={data.communities} />
         <PopularPlaces places={data.places} />
         <LatestGuides />
@@ -64,8 +64,8 @@ export default async function HomePage() {
       <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 pb-4 sm:px-6 lg:max-w-4xl">
         <LiveChatCard onlineCount={data.onlineCount} />
         <LatestPosts posts={data.posts} isLoggedIn={false} />
-        <UpcomingEvents events={data.events} isLoggedIn={false} />
         <InstagramCard />
+        <UpcomingEvents events={data.events} isLoggedIn={false} />
         <CommunitiesStrip communities={data.communities} />
         <PopularPlaces places={data.places} />
         <LatestGuides />
