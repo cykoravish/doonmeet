@@ -14,7 +14,12 @@ import { User } from "@/models/User";
 export async function resetPresenceOnBoot(): Promise<void> {
   try {
     await connectDB();
-    const { modifiedCount } = await User.updateMany({ isOnline: true }, { $set: { isOnline: false } });
+    // They were online until the restart, so that's when they were last seen
+    // (the home page's 12-hour owner window reads lastSeenAt).
+    const { modifiedCount } = await User.updateMany(
+      { isOnline: true },
+      { $set: { isOnline: false, lastSeenAt: new Date() } }
+    );
     if (modifiedCount > 0) console.log(`[presence] Reset ${modifiedCount} stale "online" user(s).`);
   } catch (error) {
     // Never block the site from starting over this.
