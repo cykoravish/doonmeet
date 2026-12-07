@@ -4,6 +4,7 @@ import { getPosts, type PostListItem } from "@/lib/posts";
 import { getEvents } from "@/lib/events";
 import { getAllPlacesWithRatings, type PlaceWithRating } from "@/lib/places";
 import { getAllCommunities } from "@/lib/communities";
+import { OWNER_USER_ID, isOwnerId } from "@/lib/owner";
 
 export interface HomeEvent {
   _id: string;
@@ -24,6 +25,8 @@ export interface HomeCommunity {
 
 export interface HomeData {
   onlineCount: number;
+  /** Owner shown as online — the card offers a "Message Doon Meet" button. */
+  ownerOnline: boolean;
   posts: PostListItem[];
   events: HomeEvent[];
   places: PlaceWithRating[];
@@ -41,11 +44,51 @@ async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-export async function getHomeData(): Promise<HomeData> {
+// The owner counts as online on the home page if they were really online
+// within this window — members see someone they can message. Past it, the
+// card falls back to its "say hi" text.
+const OWNER_ONLINE_WINDOW_MS = 12 * 60 * 60 * 1000;
+
+interface OnlineInfo {
+  onlineCount: number;
+  ownerOnline: boolean;
+}
+
+/**
+ * People online, as the viewer should see it: never counts the viewer
+ * themselves, and counts the owner if they were online in the last 12 hours.
+ */
+async function getOnlineInfo(viewerId: string | null): Promise<OnlineInfo> {
+  const viewerIsOwner = isOwnerId(viewerId);
+  const excludeIds = viewerId ? [OWNER_USER_ID, viewerId] : [OWNER_USER_ID];
+
+  const [others, owner] = await Promise.all([
+    User.countDocuments({
+      _id: { $nin: excludeIds },
+      isOnline: true,
+      isActive: true,
+      isDeleted: { $ne: true },
+    }),
+    viewerIsOwner
+      ? null
+      : User.findById(OWNER_USER_ID).select("isOnline lastSeenAt isActive isDeleted").lean(),
+  ]);
+
+  const ownerOnline =
+    !!owner &&
+    owner.isActive &&
+    !owner.isDeleted &&
+    (owner.isOnline ||
+      (!!owner.lastSeenAt && Date.now() - new Date(owner.lastSeenAt).getTime() < OWNER_ONLINE_WINDOW_MS));
+
+  return { onlineCount: others + (ownerOnline ? 1 : 0), ownerOnline };
+}
+
+export async function getHomeData(viewerId: string | null = null): Promise<HomeData> {
   await connectDB();
 
-  const [onlineCount, posts, events, places, communities] = await Promise.all([
-    safe(() => User.countDocuments({ isOnline: true, isActive: true, isDeleted: { $ne: true } }), 0),
+  const [online, posts, events, places, communities] = await Promise.all([
+    safe(() => getOnlineInfo(viewerId), { onlineCount: 0, ownerOnline: false }),
     safe(() => getPosts({ limit: 3 }), [] as PostListItem[]),
     safe(async () => {
       const docs = await getEvents({ limit: 3 });
@@ -58,5 +101,5 @@ export async function getHomeData(): Promise<HomeData> {
     }, [] as HomeCommunity[]),
   ]);
 
-  return { onlineCount, posts, events, places, communities };
+  return { ...online, posts, events, places, communities };
 }

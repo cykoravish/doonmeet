@@ -44,9 +44,11 @@ export default function HeroSection({ onlineCount }: HeroSectionProps) {
 
         <p className="mt-5 flex items-center gap-2 text-sm text-muted">
           <span className="h-2 w-2 rounded-full bg-online" aria-hidden="true" />
-          {onlineCount > 1
-            ? `${onlineCount} people from Dehradun are online right now`
-            : "Dehradun's own, growing community"}
+          {onlineCount === 1
+            ? "1 person from Dehradun is online right now"
+            : onlineCount > 1
+              ? `${onlineCount} people from Dehradun are online right now`
+              : "Dehradun's own, growing community"}
         </p>
       </div>
 

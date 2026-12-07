@@ -35,7 +35,9 @@ export const metadata = pageMetadata({
 
 export default async function HomePage() {
   // getSessionUser is request-cached, so this doesn't repeat the navbar's lookup.
-  const [user, data] = await Promise.all([getSessionUser(), getHomeData()]);
+  // The online count leaves out the viewer, so it needs their id first.
+  const user = await getSessionUser();
+  const data = await getHomeData(user?._id ? String(user._id) : null);
   const isLoggedIn = !!user;
 
   if (isLoggedIn) {
@@ -43,7 +45,7 @@ export default async function HomePage() {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-7 px-4 pt-5 pb-8 sm:px-6 sm:pt-8">
         <WelcomeHeader name={user.name} />
-        <LiveChatCard onlineCount={data.onlineCount} />
+        <LiveChatCard onlineCount={data.onlineCount} ownerOnline={data.ownerOnline} />
         <QuickActions />
         <LatestPosts posts={data.posts} isLoggedIn />
         <InstagramCard />
@@ -62,7 +64,7 @@ export default async function HomePage() {
     <>
       <HeroSection onlineCount={data.onlineCount} />
       <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 pb-4 sm:px-6 lg:max-w-4xl">
-        <LiveChatCard onlineCount={data.onlineCount} />
+        <LiveChatCard onlineCount={data.onlineCount} ownerOnline={data.ownerOnline} />
         <LatestPosts posts={data.posts} isLoggedIn={false} />
         <InstagramCard />
         <UpcomingEvents events={data.events} isLoggedIn={false} />
