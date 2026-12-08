@@ -323,3 +323,30 @@
     opacity: 0.6;
   }
 }
+
+/* ---- Doon Quiz ---- */
+
+/* Countdown bar under each question: one GPU-only transform animation.
+   --quiz-from is how much time is left when the question appears (0–1). */
+@keyframes quiz-timer {
+  from {
+    transform: scaleX(var(--quiz-from, 1));
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.quiz-timer-bar {
+  transform-origin: left center;
+  animation: quiz-timer linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The global rule would squeeze it to 0.01ms (an empty bar at once) —
+     keep it still; the seconds counter next to it still counts down. */
+  .quiz-timer-bar {
+    animation: none;
+    transform: scaleX(var(--quiz-from, 1));
+  }
+}
