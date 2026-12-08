@@ -6,6 +6,7 @@ import { ChevronUp, Loader2, MessagesSquare, Reply, Send, X } from "lucide-react
 import ChatMessage from "./ChatMessage";
 import MessageActionsSheet from "./MessageActionsSheet";
 import JoinChatModal from "./JoinChatModal";
+import QuizPanel from "./quiz/QuizPanel";
 import { appendUnique, buildChatRows, groupRowsByDay, prependUnique } from "./chatUtils";
 import { DayDivider, JumpToLatestButton } from "./ChatListParts";
 import { useChatScroll } from "./useChatScroll";
@@ -274,6 +275,13 @@ export default function ChatRoom({ currentUser, onStartDm, about }: ChatRoomProp
 
   return (
     <div className="relative flex h-full flex-col">
+      {/* Doon Quiz: a slim strip between games, the live game at 9 PM. */}
+      <QuizPanel
+        socket={socket}
+        loggedIn={!!currentUser}
+        onNeedLogin={() => setShowJoinModal(true)}
+      />
+
       {/* The relative box anchors the round "jump to latest" button just above
           the composer, however tall the composer (reply bar, notices) gets. */}
       <div className="relative flex min-h-0 flex-1 flex-col">

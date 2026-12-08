@@ -5,6 +5,7 @@ import cron from "node-cron";
 import { initSocket } from "./src/lib/socket";
 import { runInactivityReminderJob } from "./src/lib/jobs/inactivityReminder";
 import { resetPresenceOnBoot } from "./src/lib/realtime/presence";
+import { initQuiz, sendQuizReminders, startNightlyQuiz } from "./src/lib/quiz/engine";
 
 const dev = process.env.NODE_ENV !== "production";
 const app = next({ dev });
@@ -17,7 +18,10 @@ app.prepare().then(async () => {
   if (!dev) await resetPresenceOnBoot();
 
   const httpServer = createServer((req, res) => handle(req, res));
-  initSocket(httpServer);
+  const io = initSocket(httpServer);
+  // Doon Quiz (public chat, 9 PM). Closing "live" rounds left by a restart is
+  // production-only, like the presence reset above.
+  await initQuiz(io, { closeStaleRounds: !dev });
   httpServer.listen(3000, () => {
     console.log("DoonMeet running on http://localhost:3000");
   });
@@ -30,5 +34,14 @@ app.prepare().then(async () => {
       runInactivityReminderJob();
     }, { timezone: "Asia/Kolkata" });
     console.log("[cron] Inactivity reminder job scheduled — daily at 10:00 AM IST.");
+
+    // Doon Quiz: push reminder at 8:45 PM, game at 9 PM (IST), every night.
+    cron.schedule("45 20 * * *", () => {
+      void sendQuizReminders();
+    }, { timezone: "Asia/Kolkata" });
+    cron.schedule("0 21 * * *", () => {
+      void startNightlyQuiz();
+    }, { timezone: "Asia/Kolkata" });
+    console.log("[cron] Doon Quiz scheduled — reminder 8:45 PM, game 9:00 PM IST.");
   }
 });
