@@ -1,7 +1,8 @@
 "use client";
 
 // Doon Quiz card at the top of the public chat. Between games it's a slim
-// strip (next start, last winner, "Remind me", leaderboard). At 9 PM it opens
+// one-line strip (next start, reminder, leaderboard, close). Closing it hides
+// it until shortly before the next game (see quizStripStore). At 9 PM it opens
 // into the live game: one question for everyone at the same time, tap an
 // option, see the answer, who got it and who was fastest, then the winners.
 // Cheap on low-end phones: no animation except one transform-only timer bar,
@@ -17,6 +18,7 @@ import { enablePushNotifications, isPushSupported } from "@/lib/push-client";
 import type { QuizLivePublic, QuizPlayerScore } from "@/lib/quiz/shared";
 import { QUIZ_QUESTION_MS, nextQuizStart } from "@/lib/quiz/shared";
 import { useDoonQuiz, type DoonQuiz } from "./useDoonQuiz";
+import { hideQuizStrip, useQuizStripHidden } from "./quizStripStore";
 
 const QuizLeaderboardSheet = dynamic(() => import("./QuizLeaderboardSheet"));
 
@@ -34,11 +36,14 @@ export default function QuizPanel({ socket, loggedIn, onNeedLogin }: QuizPanelPr
   const quiz = useDoonQuiz(socket);
   const [boardOpen, setBoardOpen] = useState(false);
   const [collapsedRound, setCollapsedRound] = useState<string | null>(null);
+  const stripHidden = useQuizStripHidden();
 
   if (!quiz.ready) return null;
 
   const live = quiz.live;
   const collapsed = !!live && collapsedRound === live.roundId;
+  // The live game always shows (it can be collapsed); only the strip closes.
+  if (!live && stripHidden) return null;
 
   return (
     <>
@@ -126,68 +131,78 @@ function IdleStrip({
     }
   }
 
-  async function startNow() {
-    const error = await quiz.startNow();
-    if (error) showToast(error, "error");
+  function close() {
+    hideQuizStrip(quiz.serverNow());
+    showToast("Quiz bar hidden. It comes back just before 9 PM, or tap 🧠 at the top.", "info");
   }
 
+  // One slim line, so the chat keeps the screen.
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-1 sm:px-6">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-fg">
-        <Brain size={18} aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1 leading-tight">
-        <p className="truncate text-[14px] font-bold">
-          Doon Quiz <StartsIn quiz={quiz} />
-        </p>
-        <p className="truncate text-[12px] text-muted">
-          {winner
-            ? `${MEDALS[0]} Last winner: ${winner.name} · ${winner.points} pts`
-            : "10 questions about Dehradun, every night"}
-        </p>
-      </div>
-      {quiz.canStart && (
-        <button
-          type="button"
-          onClick={startNow}
-          className="h-9 shrink-0 rounded-full border border-border px-3 text-[13px] font-semibold text-muted hover:text-text"
-        >
-          Start now
-        </button>
-      )}
-      <button
-        type="button"
+    <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border bg-surface pr-1 pl-3 sm:pr-4 sm:pl-6">
+      <Brain size={18} className="shrink-0 text-primary-fg" aria-hidden="true" />
+      <p className="ml-1 min-w-0 flex-1 truncate text-[14px] font-bold">
+        Doon Quiz <StartsIn quiz={quiz} />
+        {/* Last winner only where there's room for it. */}
+        {winner && (
+          <span className="hidden font-normal text-muted sm:inline">
+            {" "}
+            · {MEDALS[0]} {winner.name}, {winner.points} pts
+          </span>
+        )}
+      </p>
+      <StripButton
         onClick={toggleReminder}
         disabled={busy}
-        aria-pressed={!!quiz.reminder}
-        aria-label={quiz.reminder ? "Quiz reminder on" : "Remind me before the quiz"}
-        title={quiz.reminder ? "Quiz reminder on" : "Remind me at 8:45 PM"}
-        className={`flex h-11 shrink-0 items-center gap-1.5 min-w-11 justify-center rounded-full px-3 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
-          quiz.reminder
-            ? "bg-primary-soft text-primary-fg"
-            : "bg-surface-2 text-text hover:bg-border"
-        }`}
+        pressed={!!quiz.reminder}
+        label={quiz.reminder ? "Quiz reminder on (tap to turn off)" : "Remind me at 8:45 PM"}
+        active={!!quiz.reminder}
       >
         {quiz.reminder ? (
-          <BellRing size={16} aria-hidden="true" />
+          <BellRing size={17} aria-hidden="true" />
         ) : (
-          <Bell size={16} aria-hidden="true" />
+          <Bell size={17} aria-hidden="true" />
         )}
-        {/* Icon only on small phones, so the quiz line above has room. */}
-        <span className="hidden min-[400px]:inline">
-          {quiz.reminder ? "Reminder on" : "Remind me"}
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={onOpenBoard}
-        aria-label="Quiz leaderboard"
-        title="Quiz leaderboard"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text hover:bg-border"
-      >
-        <Trophy size={18} aria-hidden="true" />
-      </button>
+      </StripButton>
+      <StripButton onClick={onOpenBoard} label="Quiz leaderboard">
+        <Trophy size={17} aria-hidden="true" />
+      </StripButton>
+      <StripButton onClick={close} label="Hide quiz bar">
+        <X size={17} aria-hidden="true" />
+      </StripButton>
     </div>
+  );
+}
+
+function StripButton({
+  onClick,
+  label,
+  children,
+  disabled,
+  pressed,
+  active = false,
+}: {
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+  disabled?: boolean;
+  pressed?: boolean;
+  /** Highlighted (e.g. the reminder is on). */
+  active?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={pressed}
+      aria-label={label}
+      title={label}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
+        active ? "bg-primary-soft text-primary-fg" : "text-muted hover:bg-surface-2 hover:text-text"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 

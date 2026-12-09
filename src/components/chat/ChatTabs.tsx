@@ -4,8 +4,9 @@ import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Globe2, Loader2, Lock, MessageCircle, Users2 } from "lucide-react";
+import { ArrowLeft, Brain, Globe2, Loader2, Lock, MessageCircle, Users2 } from "lucide-react";
 import ChatRoom from "./ChatRoom";
+import { showQuizStrip, useQuizStripHidden } from "./quiz/quizStripStore";
 import { buttonClasses } from "@/components/ui/Button";
 
 // The DM inbox and the members list are big and most visits never open
@@ -58,6 +59,7 @@ export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
   // the URL (?members=1) so the back button, after following a member to
   // their profile, reopens it.
   const membersOpen = searchParams.get("members") === "1";
+  const showQuizButton = useQuizStripHidden() && tab === "public";
   const [counts, setCounts] = useState<{ total: number; online: number } | null>(null);
 
   const loadCounts = useCallback(() => {
@@ -148,6 +150,9 @@ export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
     `flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[11px] px-2 text-[15px] whitespace-nowrap transition-colors ${
       active ? "bg-surface font-bold text-text shadow-sm" : "font-semibold text-muted hover:text-text"
     }`;
+  // The quiz button takes header room: on small phones the tab labels keep
+  // it and the little tab icons step aside.
+  const tabIconClass = showQuizButton ? "hidden shrink-0 min-[400px]:block" : "shrink-0";
 
   return (
     <div className="flex h-full flex-col">
@@ -178,7 +183,7 @@ export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
             onClick={() => switchTab("public")}
             className={tabClass(tab === "public")}
           >
-            <Globe2 size={17} aria-hidden="true" />
+            <Globe2 size={17} className={tabIconClass} aria-hidden="true" />
             Public<span className="hidden min-[400px]:inline">&nbsp;chat</span>
           </button>
           <button
@@ -193,9 +198,9 @@ export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
             title={!canUseMessages ? "Sign up to send direct messages" : undefined}
           >
             {canUseMessages ? (
-              <MessageCircle size={17} aria-hidden="true" />
+              <MessageCircle size={17} className={tabIconClass} aria-hidden="true" />
             ) : (
-              <Lock size={15} aria-hidden="true" />
+              <Lock size={15} className={tabIconClass} aria-hidden="true" />
             )}
             Messages
             {unreadDms > 0 && tab !== "messages" && (
@@ -206,6 +211,19 @@ export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
             )}
           </button>
         </div>
+
+        {/* Brings back the Doon Quiz bar after someone closed it. */}
+        {showQuizButton && (
+          <button
+            type="button"
+            onClick={showQuizStrip}
+            aria-label="Show Doon Quiz"
+            title="Show Doon Quiz"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-primary-fg hover:bg-surface-2 md:ml-auto"
+          >
+            <Brain size={20} aria-hidden="true" />
+          </button>
+        )}
 
         {/* People — online count doubles as live social proof */}
         <button
@@ -219,7 +237,9 @@ export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
           aria-label={
             online > 0 ? `${online} people online — see everyone` : "See people in Dehradun"
           }
-          className="flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] bg-primary-soft px-3 text-sm font-bold text-primary-fg transition-colors hover:bg-primary hover:text-on-primary md:ml-auto"
+          className={`flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] bg-primary-soft px-3 text-sm font-bold text-primary-fg transition-colors hover:bg-primary hover:text-on-primary ${
+            showQuizButton ? "" : "md:ml-auto"
+          }`}
         >
           {online > 0 ? (
             <>
