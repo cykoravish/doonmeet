@@ -19,6 +19,7 @@ import { sendPushToUser } from "@/lib/push";
 import { isOwnerId } from "@/lib/owner";
 import { isRateLimited } from "@/lib/rateLimitStore";
 import { QUIZ_QUESTIONS, type QuizQuestion } from "@/data/quizQuestions";
+import { buildRound, shuffle } from "./pick";
 import {
   QUIZ_ENDED_HOLD_MS,
   QUIZ_INTRO_MS,
@@ -131,15 +132,6 @@ export async function initQuiz(io: SocketServer, opts: { closeStaleRounds: boole
 
 // ------------------------------------------------------------------ helpers
 
-function shuffle<T>(items: T[]): T[] {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 function prepare(q: QuizQuestion): PreparedQuestion {
   const options = shuffle([q.correct, ...q.wrong]);
   return {
@@ -161,12 +153,12 @@ async function pickQuestions(): Promise<PreparedQuestion[]> {
     .lean<{ questionIds: string[] }[]>();
   const used = new Set(recent.flatMap((r) => r.questionIds ?? []));
 
-  const fresh = shuffle(QUIZ_QUESTIONS.filter((q) => !used.has(q.id)));
-  const picked = fresh.slice(0, QUIZ_QUESTIONS_PER_ROUND);
-  if (picked.length < QUIZ_QUESTIONS_PER_ROUND) {
-    const rest = shuffle(QUIZ_QUESTIONS.filter((q) => used.has(q.id)));
-    picked.push(...rest.slice(0, QUIZ_QUESTIONS_PER_ROUND - picked.length));
-  }
+  // A balanced mix, fresh questions first (see pick.ts).
+  const picked = buildRound(
+    shuffle(QUIZ_QUESTIONS.filter((q) => !used.has(q.id))),
+    shuffle(QUIZ_QUESTIONS.filter((q) => used.has(q.id))),
+    QUIZ_QUESTIONS_PER_ROUND
+  );
   return picked.map(prepare);
 }
 

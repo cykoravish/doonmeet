@@ -12,8 +12,14 @@
 //   isn't repeated for a while. Never reuse an id for a different question.
 // - `fact` is shown after the answer is revealed; `link` (optional) points to a
 //   page on this site where people can read more.
+// - Questions about the same thing share a `link` or a `group`; a night never
+//   plays two of them, so one can't give away another's answer.
+// - Fun formats (`kind`: guess the place, emoji puzzle, odd one out, which is
+//   true) open and close each night. Keep them light, like a friend asking.
+// - Keep "which year" questions rare; a night plays at most two.
 
 export type QuizTopic = "places" | "history" | "food" | "city" | "uttarakhand";
+export type QuizKind = "clue" | "emoji" | "odd" | "truth";
 
 export interface QuizQuestion {
   id: string;
@@ -23,6 +29,8 @@ export interface QuizQuestion {
   wrong: [string, string, string];
   fact: string;
   link?: string;
+  kind?: QuizKind;
+  group?: string;
 }
 
 function q(
@@ -35,6 +43,25 @@ function q(
   link?: string
 ): QuizQuestion {
   return { id, topic, q: question, correct, wrong, fact, link };
+}
+
+/** A fun-format question (see the rules above). */
+function fun(
+  kind: QuizKind,
+  id: string,
+  topic: QuizTopic,
+  question: string,
+  correct: string,
+  wrong: [string, string, string],
+  fact: string,
+  link?: string
+): QuizQuestion {
+  return { ...q(id, topic, question, correct, wrong, fact, link), kind };
+}
+
+/** Tags questions about the same thing, so a night plays only one of them. */
+function grouped(group: string, question: QuizQuestion): QuizQuestion {
+  return { ...question, group };
 }
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
@@ -113,8 +140,8 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   q("ms-young", "history", "Mussoorie grew around a hunting lodge built in 1823 by whom?", "Frederick Young", ["George Everest", "Rudyard Kipling", "Lord Curzon"], "Frederick Young was a British army officer.", "/places/mussoorie-mall-road"),
   q("ms-library", "places", "Library Chowk in Mussoorie is also called...", "Gandhi Chowk", ["Nehru Chowk", "Clock Chowk", "Tibetan Chowk"], "Mall Road runs between Library Chowk and Kulri.", "/places/mussoorie-mall-road"),
   q("ms-landour-depot", "history", "In Mussoorie's early days, a depot for British soldiers came up at...", "Landour", ["Kempty", "Dhanaulti", "Rajpur"], "Landour is still a quiet cantonment area above town.", "/places/mussoorie-mall-road"),
-  q("ms-bond-town", "history", "In which part of Mussoorie does author Ruskin Bond live?", "Landour", ["Kulri", "Kempty", "Barlowganj"], "He has lived as a writer in Mussoorie since 1963."),
-  q("ms-bond-home", "history", "What is the name of Ruskin Bond's home in Landour?", "Ivy Cottage", ["Rose Villa", "Hill View", "Pine Lodge"], "He has lived there with his adoptive family for decades."),
+  grouped("ruskin-bond", q("ms-bond-town", "history", "In which part of Mussoorie does author Ruskin Bond live?", "Landour", ["Kulri", "Kempty", "Barlowganj"], "He has lived as a writer in Mussoorie since 1963.")),
+  grouped("ruskin-bond", q("ms-bond-home", "history", "What is the name of Ruskin Bond's home in Landour?", "Ivy Cottage", ["Rose Villa", "Hill View", "Pine Lodge"], "He has lived there with his adoptive family for decades.")),
   q("ms-kempty", "places", "Kempty Falls is near which hill town?", "Mussoorie", ["Nainital", "Lansdowne", "Auli"], "It's on the Chakrata road, about 13 to 15 km beyond Mussoorie.", "/places/kempty-falls"),
 
   // ---------------------------------------------------------------- George Everest
@@ -173,56 +200,110 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   q("fd-kafuli", "food", "Kafuli, a Garhwali dish, is mainly made of what?", "Spinach and fenugreek leaves", ["Paneer", "Chicken", "Rice flour"], "It's a thick green curry.", "/communities/doon-foodies"),
   q("fd-garhwali", "food", "Which of these is a traditional Garhwali dish?", "Gahat ki dal", ["Dhokla", "Idli", "Pav bhaji"], "Kafuli and jhangora ki kheer are Garhwali favourites too.", "/communities/doon-foodies"),
   q("fd-jhangora", "food", "Jhangora ki kheer is a traditional dish from which region?", "Garhwal", ["Kerala", "Gujarat", "Bengal"], "Many pahadi thalis come with jhangora kheer.", "/communities/doon-foodies"),
-  q("fd-sweets", "food", "Bal mithai and arsa are pahadi...", "Sweets", ["Pickles", "Breads", "Drinks"], "Don't leave Uttarakhand without trying them.", "/communities/doon-foodies"),
+  grouped("pahadi-sweets", q("fd-sweets", "food", "Bal mithai and arsa are pahadi...", "Sweets", ["Pickles", "Breads", "Drinks"], "Don't leave Uttarakhand without trying them.", "/communities/doon-foodies")),
   q("fd-thukpa", "food", "Thukpa, popular on Rajpur Road, is a Tibetan...", "Noodle soup", ["Sweet", "Rice cake", "Tea"], "Momos and thukpa are a Rajpur Road favourite.", "/places/rajpur-road"),
 
   // ---------------------------------------------------------------- City life
   q("cy-vikram", "city", "In Dehradun, what is a 'Vikram'?", "A shared three-wheeler", ["A city bus", "A cycle rickshaw", "A train"], "Vikrams run on fixed routes and fit about six people.", "/communities/doon-general"),
-  q("cy-rain", "city", "Which months bring Dehradun most of its rain?", "July and August", ["December and January", "March and April", "October and November"], "The city gets around 2,000 mm of rain a year.", "/communities/doon-general"),
-  q("cy-rain-total", "city", "About how much rain does Dehradun get in a year?", "Around 2,000 mm", ["Around 200 mm", "Around 500 mm", "Around 10,000 mm"], "Most of it falls in July and August.", "/communities/doon-general"),
+  grouped("rain", q("cy-rain", "city", "Which months bring Dehradun most of its rain?", "July and August", ["December and January", "March and April", "October and November"], "The city gets around 2,000 mm of rain a year.", "/communities/doon-general")),
+  grouped("rain", q("cy-rain-total", "city", "About how much rain does Dehradun get in a year?", "Around 2,000 mm", ["Around 200 mm", "Around 500 mm", "Around 10,000 mm"], "Most of it falls in July and August.", "/communities/doon-general")),
   q("cy-itpark", "city", "Dehradun's IT Park is on which road?", "Sahastradhara Road", ["Rajpur Road", "Chakrata Road", "Haridwar Road"], "STPI opened a new startup facility there in October 2026.", "/communities/doon-tech-hub"),
   q("cy-university", "city", "Which of these universities is in Dehradun?", "UPES", ["Jadavpur University", "BHU", "Anna University"], "Graphic Era, DIT University and Uttaranchal University are here too.", "/communities/doon-tech-hub"),
   q("cy-stadium", "city", "Dehradun's international cricket stadium is in which area?", "Raipur", ["Clement Town", "Rajpur", "Prem Nagar"], "It's the home ground of the Uttarakhand team.", "/communities/doon-sports-club"),
   q("cy-stadium-teams", "history", "Which two teams played the first international matches at Dehradun's cricket stadium in 2018?", "Afghanistan and Bangladesh", ["India and Pakistan", "England and Australia", "Sri Lanka and New Zealand"], "It was a T20 series in June 2018.", "/communities/doon-sports-club"),
   q("cy-icerink", "city", "Maharana Pratap Sports College in Raipur has a rare sports facility for India. What is it?", "An ice rink", ["A ski slope", "A surfing pool", "A Formula 1 track"], "The rink was renovated and reopened in 2025.", "/communities/doon-sports-club"),
-  q("cy-vasantotsav", "city", "What is Vasantotsav in Dehradun?", "A spring flower show", ["A car rally", "A film festival", "A food delivery app"], "It's held every spring at Lok Bhavan.", "/communities/doon-arts-culture"),
-  q("cy-lokbhavan", "city", "Vasantotsav is held at Lok Bhavan, which was earlier called...", "Raj Bhawan", ["Rashtrapati Bhavan", "Vidhan Sabha", "Town Hall"], "The 2026 edition ran for three days at the end of February.", "/communities/doon-arts-culture"),
+  grouped("vasantotsav", q("cy-vasantotsav", "city", "What is Vasantotsav in Dehradun?", "A spring flower show", ["A car rally", "A film festival", "A food delivery app"], "It's held every spring at Lok Bhavan.", "/communities/doon-arts-culture")),
+  grouped("vasantotsav", q("cy-lokbhavan", "city", "Vasantotsav is held at Lok Bhavan, which was earlier called...", "Raj Bhawan", ["Rashtrapati Bhavan", "Vidhan Sabha", "Town Hall"], "The 2026 edition ran for three days at the end of February.", "/communities/doon-arts-culture")),
   q("cy-valley-words", "city", "Valley of Words in Dehradun is a festival of...", "Literature and arts", ["Cars", "Fireworks", "Cricket"], "It brings writers, talks, theatre and music to the city.", "/communities/doon-arts-culture"),
   q("cy-mussoorie-climb", "city", "Cyclists love the climb from the Clock Tower to Mussoorie. About how long is it?", "About 22 km", ["About 5 km", "About 60 km", "About 100 km"], "It has roughly 1,400 metres of climbing.", "/communities/doon-sports-club"),
   q("cy-winter-night", "city", "On winter nights in Dehradun city, temperatures drop to around...", "5 °C", ["-15 °C", "20 °C", "30 °C"], "It rarely freezes in the city, but pack a proper jacket.", "/communities/doon-general"),
 
   // ---------------------------------------------------------------- Institutions
-  q("in-ima", "history", "The Indian Military Academy (IMA) in Dehradun was set up in which year?", "1932", ["1947", "1905", "1962"], "IMA was established on 10 December 1932."),
-  q("in-ima-chetwode", "history", "The plan for IMA came from a committee chaired by which general?", "Sir Philip Chetwode", ["Sam Manekshaw", "K.M. Cariappa", "Lord Kitchener"], "The committee recommended an academy in Dehradun in 1931."),
-  q("in-doon-year", "history", "The Doon School was founded in which year?", "1935", ["1885", "1950", "1971"], "It stands on the old Chand Bagh estate."),
-  q("in-doon-founder", "history", "Who founded The Doon School?", "Satish Ranjan Das", ["Rabindranath Tagore", "Madan Mohan Malaviya", "Syed Ahmad Khan"], "The school opened in 1935."),
-  q("in-ongc", "city", "Which big oil company has its headquarters in Dehradun?", "ONGC", ["Indian Oil", "BPCL", "Reliance"], "ONGC's headquarters is in Dehradun; its registered office is in New Delhi."),
-  q("in-survey", "history", "Which national mapping organisation is headquartered in Dehradun?", "Survey of India", ["ISRO", "IMD", "Census of India"], "Dehradun is the headquarters of the Surveyor General of India."),
-  q("in-wii", "city", "The Wildlife Institute of India, set up in 1982, is in which area of Dehradun?", "Chandrabani", ["Rajpur", "Raipur", "Prem Nagar"], "It trains people and does research on wildlife conservation."),
+  grouped("ima", q("in-ima", "history", "The Indian Military Academy (IMA) in Dehradun was set up in which year?", "1932", ["1947", "1905", "1962"], "IMA was established on 10 December 1932.")),
+  grouped("ima", q("in-ima-chetwode", "history", "The plan for IMA came from a committee chaired by which general?", "Sir Philip Chetwode", ["Sam Manekshaw", "K.M. Cariappa", "Lord Kitchener"], "The committee recommended an academy in Dehradun in 1931.")),
+  grouped("doon-school", q("in-doon-year", "history", "The Doon School was founded in which year?", "1935", ["1885", "1950", "1971"], "It stands on the old Chand Bagh estate.")),
+  grouped("doon-school", q("in-doon-founder", "history", "Who founded The Doon School?", "Satish Ranjan Das", ["Rabindranath Tagore", "Madan Mohan Malaviya", "Syed Ahmad Khan"], "The school opened in 1935.")),
+  grouped("doon-hq", q("in-ongc", "city", "Which big oil company has its headquarters in Dehradun?", "ONGC", ["Indian Oil", "BPCL", "Reliance"], "ONGC's headquarters is in Dehradun; its registered office is in New Delhi.")),
+  grouped("doon-hq", q("in-survey", "history", "Which national mapping organisation is headquartered in Dehradun?", "Survey of India", ["ISRO", "IMD", "Census of India"], "Dehradun is the headquarters of the Surveyor General of India.")),
+  grouped("doon-hq", q("in-wii", "city", "The Wildlife Institute of India, set up in 1982, is in which area of Dehradun?", "Chandrabani", ["Rajpur", "Raipur", "Prem Nagar"], "It trains people and does research on wildlife conservation.")),
   q("in-iip", "history", "The Indian Institute of Petroleum moved to Dehradun from which city in 1964?", "New Delhi", ["Mumbai", "Kolkata", "Chennai"], "It's a CSIR lab at Mohkampur, East Dehradun."),
   q("in-wadia", "city", "What does the Wadia Institute in Dehradun study?", "Himalayan geology", ["Ocean life", "Desert plants", "Space rockets"], "It's an autonomous institute under India's science department."),
   q("in-airport", "city", "Dehradun's Jolly Grant Airport was renamed after which leader in 2018?", "Atal Bihari Vajpayee", ["Indira Gandhi", "Sardar Patel", "Lal Bahadur Shastri"], "Most people still call it Jolly Grant."),
 
   // ---------------------------------------------------------------- Uttarakhand
-  q("uk-formed", "uttarakhand", "On which date was Uttarakhand formed?", "9 November 2000", ["15 August 1947", "26 January 1950", "1 April 2005"], "That's why Uttarakhand celebrates its foundation day on 9 November."),
-  q("uk-old-name", "uttarakhand", "What was Uttarakhand called when it was formed?", "Uttaranchal", ["Devbhoomi", "Garhwal Pradesh", "Himachal"], "The name changed to Uttarakhand in January 2007."),
-  q("uk-rename", "uttarakhand", "In which year did Uttaranchal officially become Uttarakhand?", "2007", ["2000", "2003", "2014"], "The new name took effect on 1 January 2007."),
-  q("uk-from", "uttarakhand", "Uttarakhand was carved out of which state?", "Uttar Pradesh", ["Himachal Pradesh", "Bihar", "Punjab"], "It became India's 27th state."),
-  q("uk-27th", "uttarakhand", "When it was formed in 2000, Uttarakhand was India's ___ state.", "27th", ["20th", "29th", "35th"], "It was formed on 9 November 2000."),
-  q("uk-summer-capital", "uttarakhand", "Which place was declared Uttarakhand's summer capital in 2020?", "Gairsain", ["Mussoorie", "Nainital", "Almora"], "Dehradun is the temporary (interim) capital."),
-  q("uk-capital-type", "uttarakhand", "What kind of capital of Uttarakhand is Dehradun?", "Temporary (interim) capital", ["Winter-only capital", "Tourist capital", "Not a capital at all"], "Dehradun became the temporary capital when the state was formed in 2000."),
-  q("uk-gairsain-district", "uttarakhand", "Gairsain is in which district?", "Chamoli", ["Dehradun", "Nainital", "Haridwar"], "It was dreamt of as the capital during the statehood movement."),
-  q("uk-bird", "uttarakhand", "What is the state bird of Uttarakhand?", "Himalayan Monal", ["Peacock", "Sparrow", "Hornbill"], "Its scientific name is Lophophorus impejanus."),
-  q("uk-animal", "uttarakhand", "What is the state animal of Uttarakhand?", "Alpine Musk Deer", ["Snow Leopard", "Tiger", "Elephant"], "The other state symbols: Himalayan Monal (bird), Brahma Kamal (flower), Buransh (tree)."),
-  q("uk-flower", "uttarakhand", "What is the state flower of Uttarakhand?", "Brahma Kamal", ["Lotus", "Rose", "Marigold"], "Its scientific name is Saussurea obvallata."),
-  q("uk-tree", "uttarakhand", "What is the state tree of Uttarakhand?", "Buransh", ["Banyan", "Neem", "Peepal"], "Buransh is a kind of rhododendron."),
-  q("uk-buransh", "uttarakhand", "Buransh, Uttarakhand's state tree, is a kind of...", "Rhododendron", ["Pine", "Bamboo", "Coconut palm"], "It was made a protected tree to stop people cutting it for firewood."),
-  q("uk-nanda-devi", "uttarakhand", "Nanda Devi, one of India's highest peaks, is in which state?", "Uttarakhand", ["Sikkim", "Himachal Pradesh", "Ladakh"], "It's about 7,817 m tall."),
-  q("uk-valley-flowers", "uttarakhand", "Which Uttarakhand park is a UNESCO World Heritage Site along with Nanda Devi?", "Valley of Flowers", ["Jim Corbett", "Rajaji", "Asan"], "Nanda Devi was listed in 1988 and the Valley of Flowers was added in 2005."),
-  q("uk-vof-district", "uttarakhand", "The Valley of Flowers is in which district?", "Chamoli", ["Dehradun", "Udham Singh Nagar", "Haridwar"], "It's part of a UNESCO World Heritage Site."),
-  q("uk-corbett", "uttarakhand", "Jim Corbett National Park was set up in 1936 mainly to protect which animal?", "Bengal tiger", ["Asian elephant", "Snow leopard", "One-horned rhino"], "It's one of the oldest national parks in the country."),
+  grouped("uk-formation", q("uk-formed", "uttarakhand", "On which date was Uttarakhand formed?", "9 November 2000", ["15 August 1947", "26 January 1950", "1 April 2005"], "That's why Uttarakhand celebrates its foundation day on 9 November.")),
+  grouped("uk-formation", q("uk-old-name", "uttarakhand", "What was Uttarakhand called when it was formed?", "Uttaranchal", ["Devbhoomi", "Garhwal Pradesh", "Himachal"], "The name changed to Uttarakhand in January 2007.")),
+  grouped("uk-formation", q("uk-rename", "uttarakhand", "In which year did Uttaranchal officially become Uttarakhand?", "2007", ["2000", "2003", "2014"], "The new name took effect on 1 January 2007.")),
+  grouped("uk-formation", q("uk-from", "uttarakhand", "Uttarakhand was carved out of which state?", "Uttar Pradesh", ["Himachal Pradesh", "Bihar", "Punjab"], "It became India's 27th state.")),
+  grouped("uk-formation", q("uk-27th", "uttarakhand", "When it was formed in 2000, Uttarakhand was India's ___ state.", "27th", ["20th", "29th", "35th"], "It was formed on 9 November 2000.")),
+  grouped("uk-capital", q("uk-summer-capital", "uttarakhand", "Which place was declared Uttarakhand's summer capital in 2020?", "Gairsain", ["Mussoorie", "Nainital", "Almora"], "Dehradun is the temporary (interim) capital.")),
+  grouped("uk-capital", q("uk-capital-type", "uttarakhand", "What kind of capital of Uttarakhand is Dehradun?", "Temporary (interim) capital", ["Winter-only capital", "Tourist capital", "Not a capital at all"], "Dehradun became the temporary capital when the state was formed in 2000.")),
+  grouped("uk-capital", q("uk-gairsain-district", "uttarakhand", "Gairsain is in which district?", "Chamoli", ["Dehradun", "Nainital", "Haridwar"], "It was dreamt of as the capital during the statehood movement.")),
+  grouped("uk-symbols", q("uk-bird", "uttarakhand", "What is the state bird of Uttarakhand?", "Himalayan Monal", ["Peacock", "Sparrow", "Hornbill"], "Its scientific name is Lophophorus impejanus.")),
+  grouped("uk-symbols", q("uk-animal", "uttarakhand", "What is the state animal of Uttarakhand?", "Alpine Musk Deer", ["Snow Leopard", "Tiger", "Elephant"], "The other state symbols: Himalayan Monal (bird), Brahma Kamal (flower), Buransh (tree).")),
+  grouped("uk-symbols", q("uk-flower", "uttarakhand", "What is the state flower of Uttarakhand?", "Brahma Kamal", ["Lotus", "Rose", "Marigold"], "Its scientific name is Saussurea obvallata.")),
+  grouped("uk-symbols", q("uk-tree", "uttarakhand", "What is the state tree of Uttarakhand?", "Buransh", ["Banyan", "Neem", "Peepal"], "Buransh is a kind of rhododendron.")),
+  grouped("uk-symbols", q("uk-buransh", "uttarakhand", "Buransh, Uttarakhand's state tree, is a kind of...", "Rhododendron", ["Pine", "Bamboo", "Coconut palm"], "It was made a protected tree to stop people cutting it for firewood.")),
+  grouped("uk-unesco", q("uk-nanda-devi", "uttarakhand", "Nanda Devi, one of India's highest peaks, is in which state?", "Uttarakhand", ["Sikkim", "Himachal Pradesh", "Ladakh"], "It's about 7,817 m tall.")),
+  grouped("uk-unesco", q("uk-valley-flowers", "uttarakhand", "Which Uttarakhand park is a UNESCO World Heritage Site along with Nanda Devi?", "Valley of Flowers", ["Jim Corbett", "Rajaji", "Asan"], "Nanda Devi was listed in 1988 and the Valley of Flowers was added in 2005.")),
+  grouped("uk-unesco", q("uk-vof-district", "uttarakhand", "The Valley of Flowers is in which district?", "Chamoli", ["Dehradun", "Udham Singh Nagar", "Haridwar"], "It's part of a UNESCO World Heritage Site.")),
+  grouped("corbett", q("uk-corbett", "uttarakhand", "Jim Corbett National Park was set up in 1936 mainly to protect which animal?", "Bengal tiger", ["Asian elephant", "Snow leopard", "One-horned rhino"], "It's one of the oldest national parks in the country.")),
   q("uk-phool-dei", "uttarakhand", "During the spring festival Phool Dei, children scatter what on doorsteps?", "Flowers", ["Rice", "Coins", "Colours"], "They visit homes and receive gifts in return."),
   q("uk-harela", "uttarakhand", "The festival of Harela welcomes which season?", "Monsoon", ["Winter", "Autumn", "Peak summer"], "Fresh sprouts are cut and worn as a symbol of good luck and greenery."),
   q("uk-igas", "uttarakhand", "Egaas (Igas) Bagwal is known as the hills' second...", "Diwali", ["Holi", "Eid", "Christmas"], "It falls about 11 days after Diwali."),
   q("uk-ghughutia", "uttarakhand", "Ghughutia is a traditional festival of which region of Uttarakhand?", "Kumaon", ["Garhwal only", "Jaunsar", "Terai"], "It's celebrated around Makar Sankranti."),
+
+  // ================================================================ Fun formats
+  // ---------------------------------------------------------------- Guess the place
+  fun("clue", "fn-clue-ghanta", "places", "Guess the place: six faces, six clocks, and the spot every auto driver knows.", "Clock Tower", ["Pacific Mall", "FRI", "ISBT"], "Ghanta Ghar is the easiest way to give directions in Doon.", "/places/clock-tower"),
+  fun("clue", "fn-clue-fri", "places", "Guess the place: a giant red-brick building, huge lawns, and a Bollywood college in Student of the Year.", "FRI", ["The Doon School", "IMA", "Pacific Mall"], "FRI's campus played a college in Student of the Year and in its sequel too.", "/places/fri"),
+  fun("clue", "fn-clue-robbers", "places", "Guess the place: wear sandals, because you walk through a cold stream inside a narrow rocky gorge.", "Robber's Cave", ["Clock Tower", "Mindrolling Monastery", "Paltan Bazaar"], "Locals call it Guchhupani.", "/places/robbers-cave"),
+  fun("clue", "fn-clue-sahastra", "places", "Guess the place: water drips from limestone ledges, and the springs smell a little of sulphur.", "Sahastradhara", ["Robber's Cave", "Asan Barrage", "Kempty Falls"], "The name means 'thousand-fold spring'.", "/places/sahastradhara"),
+  fun("clue", "fn-clue-tapkeshwar", "places", "Guess the place: a Shiva temple in a cave, where water keeps dripping onto the Shivling.", "Tapkeshwar Temple", ["Prakasheshwar Mahadev Temple", "Mindrolling Monastery", "Guru Ram Rai Darbar Sahib"], "'Tapakna' means to drip, and that's where the name comes from.", "/places/tapkeshwar-temple"),
+  fun("clue", "fn-clue-asan", "places", "Guess the place: Uttarakhand's first Ramsar site, packed with ducks every winter.", "Asan Conservation Reserve", ["Malsi Deer Park", "Maldevta", "Robber's Cave"], "More than 300 bird species have been recorded there.", "/places/asan-barrage"),
+  fun("clue", "fn-clue-kalsi", "places", "Guess the place: a big rock carrying an emperor's messages, written over 2,200 years ago.", "Kalsi", ["Chakrata", "Mussoorie", "Rajpur"], "The edicts of Emperor Ashoka are carved there in Brahmi script.", "/places/kalsi-ashoka-edict"),
+  fun("clue", "fn-clue-mindrolling", "places", "Guess the place: a huge stupa, quiet gardens and monks in maroon robes, in Clement Town.", "Mindrolling Monastery", ["Tapkeshwar Temple", "FRI", "Guru Ram Rai Darbar Sahib"], "Its Great Stupa was inaugurated in 2002.", "/places/mindrolling-monastery"),
+  fun("clue", "fn-clue-khalanga", "places", "Guess the place: twin memorials where the British also honoured the Gorkhas who fought them.", "Khalanga War Memorial", ["IMA", "Clock Tower", "Guru Ram Rai Darbar Sahib"], "It remembers the Battle of Nalapani, 1814.", "/places/khalanga-war-memorial"),
+
+  // ---------------------------------------------------------------- Emoji puzzles
+  fun("emoji", "fn-emoji-malsi", "places", "Emoji puzzle: 🦌 + 🌳 + on the Mussoorie road = ?", "Malsi Deer Park", ["Rajaji National Park", "Asan Barrage", "FRI"], "It's officially Dehradun Zoo now, but everyone still says Malsi.", "/places/malsi-deer-park"),
+  fun("emoji", "fn-emoji-kipling", "places", "Emoji puzzle: 🚶 + ⛰️ + 📚 (a famous writer), from Rajpur up to Mussoorie = ?", "Kipling Trail", ["Camel's Back Road", "Nag Tibba trek", "Mall Road"], "About 9 km uphill on an old bridle path. Carry water!", "/places/rajpur-road"),
+  fun("emoji", "fn-emoji-rajaji", "places", "Emoji puzzle: 🐘🐘 + 🚙 safari near Haridwar = ?", "Rajaji National Park", ["Asan Barrage", "Malsi Deer Park", "Valley of Flowers"], "Its Chilla zone is the favourite for jeep safaris.", "/places/rajaji-national-park"),
+  fun("emoji", "fn-emoji-beatles", "uttarakhand", "Emoji puzzle: 🎸🇬🇧 + 🧘 + 1968 = which Uttarakhand town?", "Rishikesh", ["Mussoorie", "Nainital", "Haridwar"], "The Beatles came for a meditation course at Maharishi Mahesh Yogi's ashram and wrote many songs there. The ashram is now open as the Beatles Ashram."),
+  fun("emoji", "fn-emoji-litchi", "food", "Emoji puzzle: 🔴 + sweet, juicy, rose-scented + old Dalanwala gardens. Which fruit is Doon famous for?", "Litchi", ["Apple", "Kiwi", "Pineapple"], "The rose-scented litchi is Dehradun's best-known kind. Dalanwala's bungalows once had litchi orchards everywhere."),
+
+  // ---------------------------------------------------------------- Odd one out
+  fun("odd", "fn-odd-mussoorie", "places", "Odd one out: which of these is NOT in Mussoorie?", "Robber's Cave", ["Gun Hill", "Camel's Back Road", "Library Chowk"], "Robber's Cave is down in Dehradun, near Anarwala.", "/places/mussoorie-mall-road"),
+  fun("odd", "fn-odd-dehradun", "places", "Odd one out: which of these is NOT in Dehradun city?", "Kempty Falls", ["Clock Tower", "Paltan Bazaar", "FRI"], "Kempty Falls is on the Chakrata road, beyond Mussoorie.", "/places/kempty-falls"),
+  grouped("char-dham", fun("odd", "fn-odd-chardham", "uttarakhand", "Odd one out: which is NOT one of Uttarakhand's Char Dham?", "Amarnath", ["Kedarnath", "Badrinath", "Gangotri"], "The four are Yamunotri, Gangotri, Kedarnath and Badrinath. Amarnath is in Kashmir.")),
+  grouped("prayag", fun("odd", "fn-odd-prayag", "uttarakhand", "Odd one out: which is NOT one of the Panch Prayag, the five river meeting points?", "Prayagraj", ["Devprayag", "Rudraprayag", "Karnaprayag"], "The five are Vishnuprayag, Nandprayag, Karnaprayag, Rudraprayag and Devprayag. Prayagraj is in Uttar Pradesh.")),
+  grouped("pahadi-sweets", fun("odd", "fn-odd-sweets", "food", "Odd one out: which is NOT a pahadi sweet?", "Rasgulla", ["Bal mithai", "Singori", "Arsa"], "Rasgulla comes from the east of India. The other three are proper pahadi mithai.")),
+  grouped("doon-hq", fun("odd", "fn-odd-hq", "city", "Odd one out: which of these is NOT based in Dehradun?", "ISRO", ["ONGC", "Survey of India", "Wildlife Institute of India"], "ISRO's headquarters is in Bengaluru.")),
+  grouped("uk-symbols", fun("odd", "fn-odd-symbols", "uttarakhand", "Odd one out: which is NOT a state symbol of Uttarakhand?", "Peacock", ["Himalayan Monal", "Brahma Kamal", "Buransh"], "Monal is the state bird, Brahma Kamal the flower and Buransh the tree. The peacock is India's national bird.")),
+
+  // ---------------------------------------------------------------- Which one is true?
+  fun("truth", "fn-truth-clock", "places", "Only one of these is true about the Clock Tower. Which one?", "It has six clocks", ["It has twelve clocks", "The Mughals built it", "It was finished in 1990"], "Six sides, one clock on each. It was finished in 1953.", "/places/clock-tower"),
+  fun("truth", "fn-truth-fri", "places", "Only one of these is true about FRI's main building. Which one?", "Guinness once listed it as the largest pure brick building", ["It's made of white marble", "It was built after 2000", "It's mostly underground"], "Lord Irwin inaugurated it in 1929.", "/places/fri"),
+  fun("truth", "fn-truth-robbers", "places", "Only one of these is true about Robber's Cave. Which one?", "A stream flows right through it", ["It's a dry desert cave", "It's in Mussoorie town", "It's a man-made tunnel"], "Expect ankle to knee-deep water inside.", "/places/robbers-cave"),
+
+  // ---------------------------------------------------------------- Stories, food and pahadi life
+  grouped("ruskin-bond", q("fn-room-roof", "history", "Ruskin Bond's first novel is about Rusty, a teenager in Dehradun. What's it called?", "The Room on the Roof", ["Five Point Someone", "Malgudi Days", "The Jungle Book"], "He wrote it at just 17, and it won the John Llewellyn Rhys Prize in 1957.")),
+  q("fn-grey-hair", "city", "Old-timers called Dehradun the city of grey hair and...", "Green hedges", ["Golden fields", "Blue lakes", "Red roofs"], "Calm streets and a mild climate made it a favourite with retired people. Some called it a pensioners' paradise."),
+  q("fn-valley-rivers", "city", "The Doon valley sits between which two big rivers?", "Ganga and Yamuna", ["Sutlej and Beas", "Brahmaputra and Teesta", "Narmada and Tapti"], "The Yamuna runs on the west side and the Ganga on the east. Every stream in the valley ends up in one of them."),
+  q("fn-rispana", "city", "Which two small rivers flow through Dehradun city and meet at Mothrowala?", "Rispana and Bindal", ["Song and Asan", "Yamuna and Tons", "Alaknanda and Bhagirathi"], "The Bindal starts from springs at the foot of the Mussoorie ridge."),
+  q("fn-sikdar", "history", "Which Indian mathematician's calculations showed that Peak XV (Everest) was the highest mountain in the world?", "Radhanath Sikdar", ["Srinivasa Ramanujan", "Aryabhata", "C.V. Raman"], "He was chief computer of the Great Trigonometrical Survey, the survey George Everest once led."),
+  q("fn-rimc", "history", "RIMC, Dehradun's famous military school, was opened in 1922 by whom?", "The Prince of Wales", ["Mahatma Gandhi", "Lord Mountbatten", "Queen Victoria"], "It began as the Prince of Wales Royal Indian Military College and got its new name in 1947."),
+  q("fn-fri-film", "city", "Which Bollywood film used FRI's campus as its college?", "Student of the Year", ["3 Idiots", "Sholay", "Lagaan"], "The sequel shot there too, with FRI playing 'Saint Teresa's'.", "/places/fri"),
+  q("fn-lachhiwala", "places", "Lachhiwala, the forest picnic spot with shallow pools, is near which town?", "Doiwala", ["Vikasnagar", "Chakrata", "Mussoorie"], "It's on the Haridwar side, about 22 km from Dehradun, and run by the Forest Department."),
+  q("fn-kafal", "uttarakhand", "In the hills' sad folk tale, a bird sings 'Kafal pako, mi ni chakho'. What does it mean?", "The kafal is ripe, but I never tasted it", ["The rain is here, let's dance", "The milk is boiling over", "Winter is finally over"], "A mother wrongly blamed her daughter for eating the kafal. In the story, both became birds, and you still hear the call when kafal ripens."),
+  q("fn-pisyu-loon", "food", "In pahadi homes, 'pisyu loon' is a hand-ground, flavoured...", "Salt", ["Sugar", "Tea", "Ghee"], "It's ground on a sil-batta with things like green garlic, coriander or bhang seeds."),
+  grouped("pahadi-sweets", q("fn-singori", "food", "The pahadi sweet singori comes wrapped in which leaf?", "Maalu leaf", ["Banana leaf", "Paan leaf", "Teak leaf"], "Sweet khoya is shaped into a little cone inside the leaf, which adds its own smell.")),
+  grouped("pahadi-sweets", q("fn-bal-mithai", "food", "Bal mithai, the brown fudge covered in tiny white sugar balls, is the pride of which town?", "Almora", ["Haridwar", "Roorkee", "Rishikesh"], "It's made from roasted khoya.")),
+  q("fn-bhula", "uttarakhand", "In Garhwali, if someone calls you 'bhula', what are you to them?", "Younger brother", ["Uncle", "Grandfather", "Boss"], "A younger sister is 'bhuli', and an elder sister is 'didi'."),
+  grouped("prayag", q("fn-devprayag", "uttarakhand", "At Devprayag, which two rivers meet and become the Ganga?", "Alaknanda and Bhagirathi", ["Yamuna and Tons", "Song and Asan", "Sutlej and Beas"], "Devprayag is the last of the Panch Prayag.")),
+  q("fn-tehri", "uttarakhand", "Which is the tallest dam in India?", "Tehri Dam", ["Bhakra Nangal Dam", "Sardar Sarovar Dam", "Hirakud Dam"], "It's about 260 m tall, on the Bhagirathi river."),
+  q("fn-roopkund", "uttarakhand", "Roopkund, a high lake in Chamoli, is nicknamed the lake of...", "Skeletons", ["Flowers", "Fireflies", "Swans"], "Hundreds of old human bones lie around it. A forest guard came across them in 1942."),
+  grouped("corbett", q("fn-corbett-book", "uttarakhand", "Jim Corbett, born in Nainital, wrote which famous book in 1944?", "Man-Eaters of Kumaon", ["The Jungle Book", "Wings of Fire", "Train to Pakistan"], "It has never gone out of print since 1944.")),
+  q("fn-pantnagar", "uttarakhand", "India's first agricultural university opened in 1960 in which Uttarakhand town?", "Pantnagar", ["Roorkee", "Almora", "Pithoragarh"], "Jawaharlal Nehru inaugurated it on 17 November 1960."),
+  grouped("char-dham", q("fn-chardham-start", "uttarakhand", "The Char Dham yatra traditionally starts at which shrine?", "Yamunotri", ["Badrinath", "Kedarnath", "Gangotri"], "The usual order: Yamunotri, Gangotri, Kedarnath and then Badrinath.")),
 ];

@@ -24,7 +24,6 @@ export interface DoonQuiz {
   nextStartAt: number | null;
   last: QuizLastResult | null;
   reminder: boolean | null;
-  canStart: boolean;
   /** This player's pick for the current question (null = not answered). */
   myChoice: number | null;
   myPoints: number;
@@ -34,7 +33,6 @@ export interface DoonQuiz {
   serverNow: () => number;
   answer: (choice: number) => void;
   setReminder: (on: boolean) => void;
-  startNow: () => Promise<string | null>;
 }
 
 export function useDoonQuiz(socket: Socket | null): DoonQuiz {
@@ -43,7 +41,6 @@ export function useDoonQuiz(socket: Socket | null): DoonQuiz {
   const [nextStartAt, setNextStartAt] = useState<number | null>(null);
   const [last, setLast] = useState<QuizLastResult | null>(null);
   const [reminder, setReminderState] = useState<boolean | null>(null);
-  const [canStart, setCanStart] = useState(false);
   const [mine, setMine] = useState<{ roundId: string; index: number; choice: number } | null>(null);
   const [points, setPoints] = useState<{ roundId: string; points: number } | null>(null);
   const [you, setYou] = useState<QuizYou | null>(null);
@@ -61,7 +58,6 @@ export function useDoonQuiz(socket: Socket | null): DoonQuiz {
     setNextStartAt(s.nextStartAt);
     setLast(s.last);
     setReminderState(s.reminder);
-    setCanStart(s.canStart);
     setLive(s.live);
     if (s.live && s.mine) {
       const roundId = s.live.roundId;
@@ -188,28 +184,17 @@ export function useDoonQuiz(socket: Socket | null): DoonQuiz {
       .catch(() => setReminderState(!on));
   }, []);
 
-  const startNow = useCallback((): Promise<string | null> => {
-    if (!socket) return Promise.resolve("Not connected.");
-    return new Promise((resolve) => {
-      socket.emit("quiz:start_now", (res: { ok: boolean; reason?: string }) => {
-        resolve(res?.ok ? null : res?.reason === "running" ? "A quiz is already running." : "Couldn't start the quiz.");
-      });
-    });
-  }, [socket]);
-
   return {
     ready,
     live,
     nextStartAt,
     last,
     reminder,
-    canStart,
     myChoice,
     myPoints,
     myResult,
     serverNow,
     answer,
     setReminder,
-    startNow,
   };
 }
