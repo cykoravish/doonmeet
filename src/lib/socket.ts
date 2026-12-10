@@ -26,6 +26,7 @@ import { announceAccepted, authorizeDmSend, effectiveStatus, requestViewFor } fr
 import { prepareRoomReply } from "@/lib/roomChat";
 import { isSolicitation } from "@/lib/contentFilter";
 import { registerQuizSocket } from "@/lib/quiz/engine";
+import { initVoice, registerVoiceSocket } from "@/lib/voice/engine";
 
 const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET as string;
 
@@ -161,6 +162,9 @@ export function initSocket(httpServer: HttpServer): SocketServer {
 
     // Doon Quiz — answers, re-sync after reconnect, owner test start.
     registerQuizSocket(socket, { userId: socket.userId, name: socket.name, avatar: socket.avatar });
+
+    // Voice call in the public chat (max 5 people, audio phone-to-phone).
+    registerVoiceSocket(socket, { userId: socket.userId, name: socket.name, avatar: socket.avatar });
 
     // -------------------------------------------------------
     // PUBLIC ROOM — send message
@@ -663,6 +667,8 @@ export function initSocket(httpServer: HttpServer): SocketServer {
       }
     });
   });
+
+  initVoice(io);
 
   // Admin deletes in the dashboard → remove the message from open chat screens.
   watchRoomMessageDeletes(io);

@@ -8,6 +8,10 @@ import { ArrowLeft, Brain, Globe2, Loader2, Lock, MessageCircle, Users2 } from "
 import ChatRoom from "./ChatRoom";
 import { showQuizStrip, useQuizStripHidden } from "./quiz/quizStripStore";
 import { buttonClasses } from "@/components/ui/Button";
+import { useSocket } from "@/lib/socket-client";
+import { useToast } from "@/providers/toast-provider";
+import { useVoiceCall } from "./voice/useVoiceCall";
+import { VoiceMiniBar } from "./voice/VoiceCallBar";
 
 // The DM inbox and the members list are big and most visits never open
 // them, so their code loads on first use instead of with the page. Hovering,
@@ -61,6 +65,15 @@ export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
   const membersOpen = searchParams.get("members") === "1";
   const showQuizButton = useQuizStripHidden() && tab === "public";
   const [counts, setCounts] = useState<{ total: number; online: number } | null>(null);
+
+  // Voice call in the public chat. Owned here, not by ChatRoom, so being on
+  // the call survives a switch to the Messages tab.
+  const { showToast } = useToast();
+  const socket = useSocket(currentUser?._id);
+  const voice = useVoiceCall(socket, currentUser?._id ?? null, {
+    watching: tab === "public",
+    onNotice: showToast,
+  });
 
   const loadCounts = useCallback(() => {
     fetch("/api/users/count")
@@ -256,9 +269,11 @@ export default function ChatTabs({ currentUser, about }: ChatTabsProps) {
         </button>
       </header>
 
+      {tab !== "public" && <VoiceMiniBar voice={voice} onBack={() => switchTab("public")} />}
+
       <div className="min-h-0 flex-1">
         {tab === "public" && (
-          <ChatRoom currentUser={currentUser} onStartDm={startDm} about={about} />
+          <ChatRoom currentUser={currentUser} onStartDm={startDm} about={about} voice={voice} />
         )}
 
         {tab === "messages" &&
