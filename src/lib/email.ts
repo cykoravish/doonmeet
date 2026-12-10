@@ -342,6 +342,32 @@ export async function maybeSendGlobalChatNotificationEmail(
 }
 
 // -------------------------------------------------------
+// Voice call — alert to the admin when someone starts one
+// -------------------------------------------------------
+
+// Throttled by the voice engine (src/lib/voice/engine.ts), together with the
+// push notification it sends at the same time.
+export async function sendVoiceCallStartedEmail(starterName: string): Promise<void> {
+  const name = escapeHtml(starterName);
+  await sendAndLog({
+    to: ADMIN_EMAIL,
+    type: "voice_call_started",
+    subject: `🎙 ${starterName} started a voice call on DoonMeet`,
+    html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:auto">
+        <h2 style="color:#2d6a4f">Voice call in the public chat 🎙</h2>
+        <p><strong>${name}</strong> just started a voice call in the global chat. Up to 5 people can join.</p>
+        <a href="${APP_URL}/chat"
+          style="display:inline-block;background:#2d6a4f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">
+          Join the call
+        </a>
+        <p style="color:#888;margin-top:24px;font-size:13px">The call ends when everyone leaves. You get at most one of these every 10 minutes.</p>
+      </div>
+    `,
+  });
+}
+
+// -------------------------------------------------------
 // Safety — user report alert to the admin
 // -------------------------------------------------------
 

@@ -10,7 +10,8 @@ export type EmailType =
   | "global_chat_message"
   | "user_report"
   | "contact_message"
-  | "contact_ack";
+  | "contact_ack"
+  | "voice_call_started";
 
 export interface IEmailLog extends Document {
   recipient: mongoose.Types.ObjectId | null;
@@ -39,6 +40,7 @@ const EmailLogSchema = new Schema<IEmailLog>(
         "user_report",
         "contact_message",
         "contact_ack",
+        "voice_call_started",
       ],
       required: true,
     },

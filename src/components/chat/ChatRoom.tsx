@@ -2,11 +2,14 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from "react";
 import { onConnected, useSocket } from "@/lib/socket-client";
-import { ChevronUp, Loader2, MessagesSquare, Reply, Send, X } from "lucide-react";
+import { ChevronUp, Loader2, MessagesSquare, Phone, Reply, Send, X } from "lucide-react";
 import ChatMessage from "./ChatMessage";
 import MessageActionsSheet from "./MessageActionsSheet";
 import JoinChatModal from "./JoinChatModal";
 import QuizPanel from "./quiz/QuizPanel";
+import VoiceCallBar from "./voice/VoiceCallBar";
+import VoiceJoinSheet from "./voice/VoiceJoinSheet";
+import type { VoiceCall } from "./voice/useVoiceCall";
 import { appendUnique, buildChatRows, groupRowsByDay, prependUnique } from "./chatUtils";
 import { DayDivider, JumpToLatestButton } from "./ChatListParts";
 import { useChatScroll } from "./useChatScroll";
@@ -44,9 +47,11 @@ interface ChatRoomProps {
   // House-rules / about card shown at the top of the history (server-rendered
   // by the page so its text is in the HTML for search engines).
   about: ReactNode;
+  /** The public-chat voice call (owned by ChatTabs so it outlives this tab). */
+  voice: VoiceCall;
 }
 
-export default function ChatRoom({ currentUser, onStartDm, about }: ChatRoomProps) {
+export default function ChatRoom({ currentUser, onStartDm, about, voice }: ChatRoomProps) {
   const { showToast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   // Reply bar above the composer / long-press sheet / jump-to highlight.
@@ -64,6 +69,7 @@ export default function ChatRoom({ currentUser, onStartDm, about }: ChatRoomProp
   const [hasMore, setHasMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [showJoinModal, setShowJoinModal] = useState(false);
+  const [showVoiceSheet, setShowVoiceSheet] = useState(false);
   // Set when the server rejects a message because this user was auto-muted
   // after several reports (ISO timestamp of when the mute ends).
   const [mutedUntil, setMutedUntil] = useState<string | null>(null);
@@ -256,6 +262,27 @@ export default function ChatRoom({ currentUser, onStartDm, about }: ChatRoomProp
     []
   );
 
+  // Call button / "Join" strip: guests get the sign-up sheet first.
+  function openVoice() {
+    if (!currentUser) {
+      setShowJoinModal(true);
+      return;
+    }
+    setShowVoiceSheet(true);
+  }
+
+  async function joinVoice(): Promise<string | null> {
+    const startingNew = !voice.call;
+    const err = await voice.join();
+    if (!err) {
+      showToast(
+        startingNew ? "Call started! People in the chat can join now. 🎙" : "You're on the call 🎙",
+        "success"
+      );
+    }
+    return err;
+  }
+
   async function copyMessage(message: Message) {
     setActionsForId(null);
     try {
@@ -275,6 +302,9 @@ export default function ChatRoom({ currentUser, onStartDm, about }: ChatRoomProp
 
   return (
     <div className="relative flex h-full flex-col">
+      {/* Voice call: a "Join" strip, or the call itself once you're on it. */}
+      <VoiceCallBar voice={voice} currentUserId={currentUser?._id ?? null} onOpenJoin={openVoice} />
+
       {/* Doon Quiz: a slim strip between games, the live game at 9 PM. */}
       <QuizPanel
         socket={socket}
@@ -427,6 +457,23 @@ export default function ChatRoom({ currentUser, onStartDm, about }: ChatRoomProp
           </div>
         )}
         <form onSubmit={handleSend} className="flex items-center gap-2">
+          {voice.status !== "in_call" && (
+            <button
+              type="button"
+              onClick={openVoice}
+              aria-label={voice.call ? "Join the voice call" : "Start a voice call"}
+              title={voice.call ? "Join the voice call" : "Start a voice call"}
+              className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-surface-2 text-primary-fg transition-colors hover:bg-primary-soft"
+            >
+              <Phone size={19} aria-hidden="true" />
+              {voice.call && (
+                <span
+                  className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full border-2 border-surface-2 bg-online"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          )}
           <label htmlFor="room-message-input" className="sr-only">
             Message the public chat
           </label>
@@ -461,6 +508,14 @@ export default function ChatRoom({ currentUser, onStartDm, about }: ChatRoomProp
           onReply={() => startReply(actionsFor._id)}
           onCopy={() => copyMessage(actionsFor)}
           onClose={closeActions}
+        />
+      )}
+
+      {showVoiceSheet && (
+        <VoiceJoinSheet
+          call={voice.call}
+          onConfirm={joinVoice}
+          onClose={() => setShowVoiceSheet(false)}
         />
       )}
 
