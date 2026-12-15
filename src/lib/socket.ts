@@ -7,7 +7,7 @@ import { DirectMessage } from "@/models/DirectMessage";
 import { Conversation } from "@/models/Conversation";
 import { Notification } from "@/models/Notification";
 import { User } from "@/models/User";
-import { maybeSendDmNotificationEmail, maybeSendGlobalChatNotificationEmail } from "@/lib/email";
+import { maybeSendGlobalChatNotificationEmail } from "@/lib/email";
 import { sendPushToUser } from "@/lib/push";
 import { getSenderState, isBlockedEitherWay } from "@/lib/safety";
 import { watchRoomMessageDeletes } from "@/lib/realtime/roomMessageDeletes";
@@ -495,13 +495,7 @@ export function initSocket(httpServer: HttpServer): SocketServer {
             isRead: false,
           });
 
-          // Fire-and-forget — only actually sends if the recipient is
-          // genuinely offline and not within the cooldown window (see
-          // maybeSendDmNotificationEmail in src/lib/email.ts).
-          maybeSendDmNotificationEmail(String(recipientId), socket.name, content, isRequest).catch(() => {
-            // Errors are already logged inside the helper.
-          });
-
+          // Push only — no "new message" emails (users found them irritating).
           sendPushToUser(String(recipientId), {
             title: isRequest ? `${socket.name} sent you a message request` : socket.name,
             body: content.slice(0, 120),

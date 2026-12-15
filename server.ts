@@ -3,7 +3,6 @@ import { createServer } from "http";
 import next from "next";
 import cron from "node-cron";
 import { initSocket } from "./src/lib/socket";
-import { runInactivityReminderJob } from "./src/lib/jobs/inactivityReminder";
 import { resetPresenceOnBoot } from "./src/lib/realtime/presence";
 import { initQuiz, sendQuizReminders, startNightlyQuiz } from "./src/lib/quiz/engine";
 
@@ -26,15 +25,9 @@ app.prepare().then(async () => {
     console.log("DoonMeet running on http://localhost:3000");
   });
 
-  // Inactivity re-engagement emails — runs once a day at 10:00 AM IST.
-  // Skipped in dev by default so local development doesn't fire real emails
-  // on every restart; set RUN_CRON_IN_DEV=true to test it locally.
+  // Skipped in dev by default (local dev uses the live DB); set
+  // RUN_CRON_IN_DEV=true to test locally.
   if (!dev || process.env.RUN_CRON_IN_DEV === "true") {
-    cron.schedule("0 10 * * *", () => {
-      runInactivityReminderJob();
-    }, { timezone: "Asia/Kolkata" });
-    console.log("[cron] Inactivity reminder job scheduled — daily at 10:00 AM IST.");
-
     // Doon Quiz: push reminder at 8:45 PM, game at 9 PM (IST), every night.
     cron.schedule("45 20 * * *", () => {
       void sendQuizReminders();

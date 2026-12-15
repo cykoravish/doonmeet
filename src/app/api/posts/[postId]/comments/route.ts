@@ -13,7 +13,6 @@ import { commentLimiter, generalLimiter } from "@/middleware/rateLimit";
 import { createPostCommentSchema, commentPageSchema } from "@/validations/postComment";
 import { getTopLevelComments, loadComment } from "@/lib/postComments";
 import { sendPushToUser } from "@/lib/push";
-import { maybeSendPostCommentEmail } from "@/lib/email";
 
 const isObjectId = (id: string) => /^[a-f\d]{24}$/i.test(id);
 
@@ -168,8 +167,8 @@ async function notifyCommentActivity(input: {
   //    wrote it, or were already notified above as the person replied to.
   if (postAuthorId !== actor._id && postAuthorId !== replyRecipient) {
     await Notification.create({ ...base, recipient: postAuthorId, type: "post_comment" });
-    // Push + email only for new top-level comments; replies stay in-app so a
-    // busy thread doesn't buzz the owner's phone for every message.
+    // Push (no email) only for new top-level comments; replies stay in-app so
+    // a busy thread doesn't buzz the owner's phone for every message.
     if (!replyTargetUserId) {
       sendPushToUser(postAuthorId, {
         title: `${actor.name} commented on your post`,
@@ -177,7 +176,6 @@ async function notifyCommentActivity(input: {
         url,
         tag: `post-comment-${postId}`,
       }).catch(() => {});
-      maybeSendPostCommentEmail(postAuthorId, actor.name, preview, postId).catch(() => {});
     }
   }
 }
