@@ -7,6 +7,7 @@ import IconButton from "@/components/ui/IconButton";
 import ConversationListItem, { type ConversationSummary } from "./ConversationListItem";
 import DMChatWindow from "./DMChatWindow";
 import Alert from "@/components/ui/Alert";
+import PushPrompt from "@/components/notifications/PushPrompt";
 import { buttonClasses } from "@/components/ui/Button";
 import { onConnected, useSocket } from "@/lib/socket-client";
 import type { PresenceInfo } from "./dmTypes";
@@ -260,6 +261,8 @@ export default function MessagesPanel({
             <Alert type="error" message={error} />
           </div>
         )}
+
+        {!loading && !showRequests && <PushPrompt />}
 
         {loading ? (
           // Static skeleton rows — no shimmer animation
