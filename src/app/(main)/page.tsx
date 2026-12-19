@@ -10,6 +10,7 @@ import CommunitiesStrip from "@/components/home/CommunitiesStrip";
 import AboutAndFaq from "@/components/home/AboutAndFaq";
 import SupportCard from "@/components/home/SupportCard";
 import InstagramCard from "@/components/social/InstagramCard";
+import FeaturedEventCard from "@/components/events/FeaturedEventCard";
 import { isSupportEnabled } from "@/lib/support";
 import { getSessionUser } from "@/lib/getSessionUser";
 import { getHomeData } from "@/lib/home";
@@ -45,6 +46,7 @@ export default async function HomePage() {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-7 px-4 pt-5 pb-8 sm:px-6 sm:pt-8">
         <WelcomeHeader name={user.name} />
+        {data.featuredEvent && <FeaturedEventCard event={data.featuredEvent} />}
         <LiveChatCard onlineCount={data.onlineCount} ownerOnline={data.ownerOnline} />
         <QuickActions />
         <LatestPosts posts={data.posts} isLoggedIn />
@@ -64,6 +66,7 @@ export default async function HomePage() {
     <>
       <HeroSection onlineCount={data.onlineCount} />
       <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 pb-4 sm:px-6 lg:max-w-4xl">
+        {data.featuredEvent && <FeaturedEventCard event={data.featuredEvent} />}
         <LiveChatCard onlineCount={data.onlineCount} ownerOnline={data.ownerOnline} />
         <LatestPosts posts={data.posts} isLoggedIn={false} />
         <InstagramCard />

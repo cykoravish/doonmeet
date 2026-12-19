@@ -5,7 +5,8 @@ import PageHeader from "@/components/shared/PageHeader";
 import FilterChips from "@/components/shared/FilterChips";
 import EventCard from "@/components/events/EventCard";
 import { buttonClasses } from "@/components/ui/Button";
-import { getEvents } from "@/lib/events";
+import { getEvents, getFeaturedEvent } from "@/lib/events";
+import FeaturedEventCard from "@/components/events/FeaturedEventCard";
 import { CATEGORY_FILTERS } from "@/lib/communityCategories";
 import { pageMetadata } from "@/lib/seo";
 import JsonLd from "@/components/seo/JsonLd";
@@ -27,7 +28,11 @@ interface EventsPageProps {
 export default async function EventsPage({ searchParams }: EventsPageProps) {
   const { tag, search } = await searchParams;
 
-  const events = await getEvents({ tag, search });
+  // The featured card only on the plain list, not on a filter or search.
+  const [events, featured] = await Promise.all([
+    getEvents({ tag, search }),
+    tag || search ? null : getFeaturedEvent().catch(() => null),
+  ]);
   const activeTag = tag ?? "";
   const activeLabel = CATEGORY_FILTERS.find((t) => t.value === activeTag)?.label;
 
@@ -45,6 +50,12 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           </Link>
         }
       />
+
+      {featured && (
+        <div className="mb-4 max-w-2xl">
+          <FeaturedEventCard event={featured} />
+        </div>
+      )}
 
       <FilterChips
         label="Filter events by interest"
