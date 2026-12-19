@@ -1,7 +1,7 @@
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { getPosts, type PostListItem } from "@/lib/posts";
-import { getEvents } from "@/lib/events";
+import { getEvents, getFeaturedEvent, type FeaturedEvent } from "@/lib/events";
 import { getAllPlacesWithRatings, type PlaceWithRating } from "@/lib/places";
 import { getAllCommunities } from "@/lib/communities";
 import { OWNER_USER_ID, isOwnerId } from "@/lib/owner";
@@ -31,6 +31,8 @@ export interface HomeData {
   events: HomeEvent[];
   places: PlaceWithRating[];
   communities: HomeCommunity[];
+  /** The event an admin is promoting right now, if any. */
+  featuredEvent: FeaturedEvent | null;
 }
 
 // Each block fails independently — a slow/broken query hides one section
@@ -87,7 +89,7 @@ async function getOnlineInfo(viewerId: string | null): Promise<OnlineInfo> {
 export async function getHomeData(viewerId: string | null = null): Promise<HomeData> {
   await connectDB();
 
-  const [online, posts, events, places, communities] = await Promise.all([
+  const [online, posts, events, places, communities, featuredEvent] = await Promise.all([
     safe(() => getOnlineInfo(viewerId), { onlineCount: 0, ownerOnline: false }),
     safe(() => getPosts({ limit: 3 }), [] as PostListItem[]),
     safe(async () => {
@@ -99,7 +101,8 @@ export async function getHomeData(viewerId: string | null = null): Promise<HomeD
       const docs = await getAllCommunities();
       return (JSON.parse(JSON.stringify(docs)) as HomeCommunity[]).slice(0, 6);
     }, [] as HomeCommunity[]),
+    safe(() => getFeaturedEvent(), null),
   ]);
 
-  return { ...online, posts, events, places, communities };
+  return { ...online, posts, events, places, communities, featuredEvent };
 }

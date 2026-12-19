@@ -40,6 +40,46 @@ export function shouldNoindexEvent(date: Date | string, endsAt?: Date | string |
   return eventEndTime(date, endsAt).getTime() + ENDED_EVENT_NOINDEX_AFTER_MS < now;
 }
 
+export interface FeaturedEvent {
+  slug: string;
+  title: string;
+  date: string;
+  endsAt: string | null;
+  banner: string | null;
+  location: { name: string; address: string };
+  creatorName: string | null;
+}
+
+/**
+ * The event an admin is promoting right now (featuredUntil in the future),
+ * or null. It drops off by itself once its featured window or the event
+ * itself is over, whichever comes first.
+ */
+export async function getFeaturedEvent(): Promise<FeaturedEvent | null> {
+  await connectDB();
+  const now = new Date();
+  const docs = await Event.find({ status: "published", featuredUntil: { $gt: now } })
+    .sort({ date: 1 })
+    .limit(3)
+    .populate("creator", "name")
+    .select("slug title date endsAt banner location creator")
+    .lean();
+
+  const doc = docs.find((d) => !isEventOver(d.date, d.endsAt, now.getTime()));
+  if (!doc?.slug) return null;
+
+  const creator = doc.creator as unknown as { name?: string } | null;
+  return {
+    slug: doc.slug,
+    title: doc.title,
+    date: new Date(doc.date).toISOString(),
+    endsAt: doc.endsAt ? new Date(doc.endsAt).toISOString() : null,
+    banner: doc.banner ?? null,
+    location: { name: doc.location?.name ?? "", address: doc.location?.address ?? "" },
+    creatorName: creator?.name ?? null,
+  };
+}
+
 export async function getEventBySlug(slug: string) {
   await connectDB();
   return Event.findOne({ slug, status: "published" })

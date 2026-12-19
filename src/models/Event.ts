@@ -19,6 +19,8 @@ export interface IEvent extends Document {
   capacity: number | null;
   status: "draft" | "published" | "cancelled";
   commentCount: number;
+  /** Set by an admin: the event is promoted at the top of Home and /events until then. */
+  featuredUntil: Date | null;
 }
 
 const EventSchema = new Schema<IEvent>(
@@ -60,6 +62,7 @@ const EventSchema = new Schema<IEvent>(
     capacity: { type: Number, default: null }, // null = unlimited
     status: { type: String, enum: ["draft", "published", "cancelled"], default: "published" },
     commentCount: { type: Number, default: 0 }, // incremented via $inc — no extra query needed
+    featuredUntil: { type: Date, default: null },
   },
   { timestamps: true }
 );
@@ -70,5 +73,6 @@ EventSchema.index({ status: 1, date: 1 }); // listing upcoming published events
 EventSchema.index({ tags: 1 });
 EventSchema.index({ title: "text", description: "text" }); // full-text search
 EventSchema.index({ community: 1, date: 1 });
+EventSchema.index({ featuredUntil: 1 }); // the featured banner lookup
 
 export const Event = mongoose.models.Event ?? mongoose.model<IEvent>("Event", EventSchema);
