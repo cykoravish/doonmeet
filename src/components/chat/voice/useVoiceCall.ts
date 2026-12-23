@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
+import { holdSocketAwake } from "@/lib/socket-client";
 import type {
   VoiceCallPublic,
   VoiceEndedReason,
@@ -555,6 +556,13 @@ export function useVoiceCall(
       socket.off("connect", sync);
     };
   }, [socket, watching]);
+
+  // A hidden tab normally drops its socket after a few minutes (socket-client
+  // idle disconnect). Not during a call: signalling needs the connection.
+  useEffect(() => {
+    if (status === "idle") return;
+    return holdSocketAwake();
+  }, [status]);
 
   // Screen-on lock is dropped when the tab is hidden; take it again on return.
   useEffect(() => {

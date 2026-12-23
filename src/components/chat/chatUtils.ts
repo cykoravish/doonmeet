@@ -105,6 +105,13 @@ export function appendUnique<T extends { _id: string }>(list: T[], message: T): 
   return list.some((m) => m._id === message._id) ? list : [...list, message];
 }
 
+/** Appends a newer page (e.g. after a reconnect), dropping anything already present. */
+export function appendManyUnique<T extends { _id: string }>(list: T[], newer: T[]): T[] {
+  const existing = new Set(list.map((m) => m._id));
+  const fresh = newer.filter((m) => !existing.has(m._id));
+  return fresh.length ? [...list, ...fresh] : list;
+}
+
 /** Prepends an older page, dropping anything already present. */
 export function prependUnique<T extends { _id: string }>(list: T[], older: T[]): T[] {
   const existing = new Set(list.map((m) => m._id));

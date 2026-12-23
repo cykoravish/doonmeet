@@ -7,6 +7,15 @@ import { resetPresenceOnBoot } from "./src/lib/realtime/presence";
 import { initQuiz, sendQuizReminders, startNightlyQuiz } from "./src/lib/quiz/engine";
 
 const dev = process.env.NODE_ENV !== "production";
+
+// pm2 logs have no time of their own; stamp each line so we can tell when
+// things happened (e.g. who connected when).
+if (!dev) {
+  for (const level of ["log", "info", "warn", "error"] as const) {
+    const original = console[level].bind(console);
+    console[level] = (...args: unknown[]) => original(`[${new Date().toISOString()}]`, ...args);
+  }
+}
 const app = next({ dev });
 const handle = app.getRequestHandler();
 

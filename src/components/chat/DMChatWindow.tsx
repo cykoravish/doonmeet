@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { onConnected, useSocket } from "@/lib/socket-client";
+import { onConnected, onReconnected, useSocket } from "@/lib/socket-client";
 import {
   ArrowLeft,
   Ban,
@@ -22,7 +22,7 @@ import ShareProfileSheet from "./ShareProfileSheet";
 import Avatar from "@/components/ui/Avatar";
 import IconButton from "@/components/ui/IconButton";
 import PhotoViewButton from "@/components/ui/PhotoViewButton";
-import { appendUnique, buildChatRows, groupRowsByDay, prependUnique } from "./chatUtils";
+import { appendManyUnique, appendUnique, buildChatRows, groupRowsByDay, prependUnique } from "./chatUtils";
 import { useChatScroll } from "./useChatScroll";
 import { DayDivider, JumpToLatestButton, TypingBubble } from "./ChatListParts";
 import SafetySheet from "@/components/safety/SafetySheet";
@@ -300,9 +300,23 @@ export default function DMChatWindow({
     socket.on("dm:error", handleError);
     // Join now (if connected) and again after any reconnect.
     const stopRejoining = onConnected(socket, () => socket.emit("dm:join", { conversationId }));
+    // Back from a dropped connection (or the hidden-tab idle disconnect):
+    // pick up the messages that arrived meanwhile.
+    const stopCatchUp = onReconnected(socket, () => {
+      fetch(`/api/conversations/${conversationId}/messages?limit=30`)
+        .then((r) => r.json())
+        .then((d) => {
+          const latest: DMMessage[] = d.messages ?? [];
+          if (latest.length === 0) return;
+          latestIdRef.current = latest[latest.length - 1]._id;
+          setMessages((prev) => appendManyUnique(prev, latest));
+        })
+        .catch(() => {});
+    });
 
     return () => {
       stopRejoining();
+      stopCatchUp();
       socket.off("dm:message", handleMessage);
       socket.off("dm:read", handleRead);
       socket.off("dm:reaction", handleReaction);

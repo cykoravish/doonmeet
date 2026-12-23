@@ -25,6 +25,10 @@ const RELEASE_GRACE_MS = 4000;
 // After the server rejects the handshake (usually an expired access token),
 // refresh the session and retry — but not forever.
 const MAX_AUTH_RETRIES = 3;
+// A tab left in the background this long drops its connection, so the person
+// stops showing "online" (and the server stops holding a socket for them).
+// It reconnects the moment the tab is visible again.
+const IDLE_DISCONNECT_MS = 5 * 60 * 1000;
 
 let socket: Socket | null = null;
 let socketUserId: string | null = null;
@@ -32,6 +36,58 @@ let refCount = 0;
 let releaseTimer: ReturnType<typeof setTimeout> | null = null;
 let authRetries = 0;
 let refreshInFlight: Promise<boolean> | null = null;
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
+let idleDisconnected = false;
+// Features that must keep the connection while the tab is hidden (a voice
+// call) hold it awake; see holdSocketAwake().
+let awakeHolds = 0;
+
+function clearIdleTimer() {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+}
+
+function scheduleIdleDisconnect() {
+  if (idleTimer || !socket || awakeHolds > 0) return;
+  idleTimer = setTimeout(() => {
+    idleTimer = null;
+    if (socket && awakeHolds === 0 && document.visibilityState === "hidden") {
+      idleDisconnected = true;
+      socket.disconnect();
+    }
+  }, IDLE_DISCONNECT_MS);
+}
+
+function handleVisibility() {
+  if (!socket) return;
+  if (document.visibilityState === "hidden") {
+    scheduleIdleDisconnect();
+  } else {
+    clearIdleTimer();
+    if (idleDisconnected) {
+      idleDisconnected = false;
+      socket.connect();
+    }
+  }
+}
+
+/**
+ * Keeps the shared socket connected even while the tab is hidden (e.g. during
+ * a voice call). Returns a release function.
+ */
+export function holdSocketAwake(): () => void {
+  awakeHolds += 1;
+  clearIdleTimer();
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    awakeHolds = Math.max(0, awakeHolds - 1);
+    if (awakeHolds === 0 && document.visibilityState === "hidden") scheduleIdleDisconnect();
+  };
+}
 
 function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
@@ -60,7 +116,7 @@ function createSocket(): Socket {
     if (s.active || authRetries >= MAX_AUTH_RETRIES) return;
     authRetries += 1;
     refreshSession().then((ok) => {
-      if (ok && socket === s && refCount > 0) {
+      if (ok && socket === s && refCount > 0 && !idleDisconnected) {
         setTimeout(() => s.connect(), 1000 * authRetries);
       }
     });
@@ -74,6 +130,9 @@ function teardown() {
     clearTimeout(releaseTimer);
     releaseTimer = null;
   }
+  clearIdleTimer();
+  idleDisconnected = false;
+  document.removeEventListener("visibilitychange", handleVisibility);
   socket?.disconnect();
   socket?.removeAllListeners();
   socket = null;
@@ -95,6 +154,8 @@ export function acquireSocket(userId: string): Socket {
   if (!socket) {
     socket = createSocket();
     socketUserId = userId;
+    document.addEventListener("visibilitychange", handleVisibility);
+    if (document.visibilityState === "hidden") scheduleIdleDisconnect();
   }
   refCount += 1;
   return socket;
@@ -142,5 +203,22 @@ export function onConnected(s: Socket, join: () => void): () => void {
   s.on("connect", join);
   return () => {
     s.off("connect", join);
+  };
+}
+
+/**
+ * Runs `catchUp` after every RE-connect (not the first one): the tab came back
+ * after the idle disconnect, or the network dropped. Use it to fetch whatever
+ * arrived while the socket was down.
+ */
+export function onReconnected(s: Socket, catchUp: () => void): () => void {
+  let connectedBefore = s.connected;
+  function handle() {
+    if (connectedBefore) catchUp();
+    connectedBefore = true;
+  }
+  s.on("connect", handle);
+  return () => {
+    s.off("connect", handle);
   };
 }

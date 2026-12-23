@@ -79,7 +79,9 @@ export function initSocket(httpServer: HttpServer): SocketServer {
       methods: ["GET", "POST"],
       credentials: true,
     },
-    pingTimeout: 5000,
+    // 20 s (the Socket.IO default). It was 5 s: a slow mobile connection
+    // missed the deadline, got dropped and redialled in a loop all day.
+    pingTimeout: 20000,
     pingInterval: 25000,
   });
   sharedIO.__doonmeetIO = io;
@@ -136,7 +138,16 @@ export function initSocket(httpServer: HttpServer): SocketServer {
     // PRESENCE — flip user online
     // -------------------------------------------------------
     User.updateOne({ _id: socket.userId }, { $set: { isOnline: true } })
-      .then(() => {
+      .then(async () => {
+        // A connection that dropped while this write was in flight: its
+        // "offline" write may have landed first and been overwritten by this
+        // "online" one, leaving the person online for good. Undo it.
+        if (socket.disconnected) {
+          if (countUserSockets(io, socket.userId) === 0) {
+            await User.updateOne({ _id: socket.userId }, { $set: { isOnline: false } });
+          }
+          return;
+        }
         // The members panel ("presence:room") and anyone watching this person
         // from their Messages list (presence:watch). One emit — a socket in
         // both rooms still gets it once.

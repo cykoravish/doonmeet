@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from "react";
-import { onConnected, useSocket } from "@/lib/socket-client";
+import { onConnected, onReconnected, useSocket } from "@/lib/socket-client";
 import { ChevronUp, Loader2, MessagesSquare, Phone, Reply, Send, X } from "lucide-react";
 import ChatMessage from "./ChatMessage";
 import MessageActionsSheet from "./MessageActionsSheet";
@@ -10,7 +10,7 @@ import QuizPanel from "./quiz/QuizPanel";
 import VoiceCallBar from "./voice/VoiceCallBar";
 import VoiceJoinSheet from "./voice/VoiceJoinSheet";
 import type { VoiceCall } from "./voice/useVoiceCall";
-import { appendUnique, buildChatRows, groupRowsByDay, prependUnique } from "./chatUtils";
+import { appendManyUnique, appendUnique, buildChatRows, groupRowsByDay, prependUnique } from "./chatUtils";
 import { DayDivider, JumpToLatestButton } from "./ChatListParts";
 import { useChatScroll } from "./useChatScroll";
 import { useToast } from "@/providers/toast-provider";
@@ -183,9 +183,18 @@ export default function ChatRoom({ currentUser, onStartDm, about, voice }: ChatR
     socket.on("room:message_deleted", handleDeleted);
     // Join now (if connected) and again after any reconnect.
     const stopRejoining = onConnected(socket, () => socket.emit("room:join"));
+    // Back from a dropped connection (or the hidden-tab idle disconnect):
+    // pick up the messages that arrived meanwhile.
+    const stopCatchUp = onReconnected(socket, () => {
+      fetch(`/api/room-messages?limit=${INITIAL_MESSAGES}`)
+        .then((r) => r.json())
+        .then((d) => setMessages((prev) => appendManyUnique(prev, d.messages ?? [])))
+        .catch(() => {});
+    });
 
     return () => {
       stopRejoining();
+      stopCatchUp();
       socket.off("room:message", handleMessage);
       socket.off("room:muted", handleMuted);
       socket.off("room:slow_down", handleSlowDown);
