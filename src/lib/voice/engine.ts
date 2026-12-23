@@ -95,6 +95,11 @@ export function getVoiceState(): VoiceStateEvent {
   return { call: toPublic(state.call) };
 }
 
+/** On the public-chat call right now (one-to-one calls treat them as busy). */
+export function isInGlobalCall(userId: string): boolean {
+  return !!state.call?.members.has(userId);
+}
+
 /** The public chat, plus everyone on the call (they may be on the Messages tab). */
 function broadcast(): void {
   const io = state.io;
@@ -208,7 +213,7 @@ function memberOn(socket: Socket, userId: string): Member | null {
   return m && m.socketId === socket.id ? m : null;
 }
 
-function cleanSignal(data: unknown): VoiceSignal | null {
+export function cleanSignal(data: unknown): VoiceSignal | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
   if (d.type === "offer" || d.type === "answer") {

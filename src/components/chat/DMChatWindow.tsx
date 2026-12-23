@@ -3,6 +3,8 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { onConnected, onReconnected, useSocket } from "@/lib/socket-client";
+import { isOwnerId } from "@/lib/owner";
+import { requestDmCall } from "@/components/call/dmCallEvents";
 import {
   ArrowLeft,
   Ban,
@@ -11,6 +13,7 @@ import {
   Flag,
   Loader2,
   MoreVertical,
+  Phone,
   Plus,
   Reply,
   Send,
@@ -538,6 +541,8 @@ export default function DMChatWindow({
   }, [messages, currentUser._id]);
 
   const isBlocked = !!blockStatus && (blockStatus.blockedByMe || blockStatus.blockedMe);
+  // Voice calls exist only between the owner's account and members, both ways.
+  const canCall = !isBlocked && (isOwnerId(otherParticipant._id) || isOwnerId(currentUser._id));
 
   // ---- Message requests (src/lib/dmRequests.ts) ----
   // Their request to me: Accept / Delete / Block instead of the composer.
@@ -665,6 +670,23 @@ export default function DMChatWindow({
             </span>
           </span>
         </Link>
+
+        {/* Voice call — only in chats with the owner's account (lib/voice/dmCall.ts). */}
+        {canCall && (
+          <IconButton
+            label={`Voice call ${firstName}`}
+            variant="ghost"
+            onClick={() =>
+              requestDmCall({
+                userId: otherParticipant._id,
+                name: otherParticipant.name,
+                avatar: otherParticipant.avatar,
+              })
+            }
+          >
+            <Phone size={20} />
+          </IconButton>
+        )}
 
         {/* Safety menu — report / block */}
         <div ref={menuRef} className="relative">

@@ -27,6 +27,7 @@ import { prepareRoomReply } from "@/lib/roomChat";
 import { isSolicitation } from "@/lib/contentFilter";
 import { registerQuizSocket } from "@/lib/quiz/engine";
 import { initVoice, registerVoiceSocket } from "@/lib/voice/engine";
+import { initDmCalls, registerDmCallSocket } from "@/lib/voice/dmCall";
 
 const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET as string;
 
@@ -176,6 +177,9 @@ export function initSocket(httpServer: HttpServer): SocketServer {
 
     // Voice call in the public chat (max 5 people, audio phone-to-phone).
     registerVoiceSocket(socket, { userId: socket.userId, name: socket.name, avatar: socket.avatar });
+
+    // One-to-one voice calls with the owner's account (lib/voice/dmCall.ts).
+    registerDmCallSocket(socket, { userId: socket.userId, name: socket.name, avatar: socket.avatar });
 
     // -------------------------------------------------------
     // PUBLIC ROOM — send message
@@ -674,6 +678,7 @@ export function initSocket(httpServer: HttpServer): SocketServer {
   });
 
   initVoice(io);
+  initDmCalls(io);
 
   // Admin deletes in the dashboard → remove the message from open chat screens.
   watchRoomMessageDeletes(io);

@@ -5,6 +5,7 @@ import cron from "node-cron";
 import { initSocket } from "./src/lib/socket";
 import { resetPresenceOnBoot } from "./src/lib/realtime/presence";
 import { initQuiz, sendQuizReminders, startNightlyQuiz } from "./src/lib/quiz/engine";
+import { sendPendingWelcomeDms } from "./src/lib/welcomeDm";
 
 const dev = process.env.NODE_ENV !== "production";
 
@@ -45,5 +46,10 @@ app.prepare().then(async () => {
       void startNightlyQuiz();
     }, { timezone: "Asia/Kolkata" });
     console.log("[cron] Doon Quiz scheduled — reminder 8:45 PM, game 9:00 PM IST.");
+
+    // Welcome DM from the owner to new members, 30–45 s after they join.
+    cron.schedule("*/15 * * * * *", () => {
+      void sendPendingWelcomeDms();
+    });
   }
 });

@@ -8,6 +8,8 @@ import RegisterServiceWorker from "@/components/pwa/RegisterServiceWorker";
 import JsonLd from "@/components/seo/JsonLd";
 import InstagramClickTracker from "@/components/social/InstagramClickTracker";
 import { INSTAGRAM } from "@/lib/social";
+import { Suspense } from "react";
+import DmCallMount from "@/components/call/DmCallMount";
 
 // Fonts are self-hosted by next/font (no runtime request to Google).
 // Body — Mukta, Latin subset preloaded (it's on every page).
@@ -163,7 +165,14 @@ export default function RootLayout({
         {/* Google sign-in's provider lives in GoogleButton, so its script
             only loads on the login and signup pages. */}
         <ThemeProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {children}
+            {/* One-to-one calls with the owner's account: rings on any page,
+                survives navigation. Streams in; never blocks the page. */}
+            <Suspense fallback={null}>
+              <DmCallMount />
+            </Suspense>
+          </ToastProvider>
         </ThemeProvider>
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
           <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
