@@ -152,9 +152,7 @@ export default async function PublicProfilePage({ params }: UserProfilePageProps
     <div className="min-h-screen">
       <ProfileBanner bannerImage={user.bannerImage} editable={isOwnProfile} />
 
-      {/* Mobile visitors get a fixed action bar at the bottom — keep the
-          last section clear of it. */}
-      <div className={`mx-auto max-w-2xl px-4 sm:px-6 ${isOwnProfile ? "pb-10" : "pb-28 md:pb-12"}`}>
+      <div className="mx-auto max-w-2xl px-4 pb-10 sm:px-6 md:pb-12">
         {/* ---------- Header: avatar (+ desktop actions) ---------- */}
         <div className="-mt-12 flex items-end justify-between gap-3 sm:-mt-14">
           <div className="relative z-10 shrink-0">
@@ -233,23 +231,23 @@ export default async function PublicProfilePage({ params }: UserProfilePageProps
           )}
         </div>
 
-        {/* Own profile on mobile: edit button inline (no bottom bar). */}
-        {isOwnProfile && (
-          <div className="mt-4 md:hidden">
-            <ProfileAction
-              isOwnProfile
-              currentUserId={currentUserId}
-              userId={userId}
-              name={user.name}
-              messageLabel={user.isOwner ? "Say hi 👋" : undefined}
-              fullWidth
-            />
-          </div>
-        )}
+        {/* Mobile: the main action sits right under the name. It used to be a
+            fixed bar above the bottom navigation, where it touched the round
+            "+" button (same colour) and was easy to mis-tap. */}
+        <div className="mt-4 md:hidden">
+          <ProfileAction
+            isOwnProfile={isOwnProfile}
+            currentUserId={currentUserId}
+            userId={userId}
+            name={user.name}
+            messageLabel={user.isOwner ? "Say hi 👋" : undefined}
+            fullWidth
+          />
+        </div>
 
         {/* ---------- Founder hello (owner's profile, seen by others) ----------
             Text only: the Message button is right there in the header
-            (desktop) and the bottom bar (mobile). */}
+            (desktop) and just above this card (mobile). */}
         {user.isOwner && !isOwnProfile && (
           <section
             aria-labelledby="founder-hello"
@@ -414,24 +412,6 @@ export default async function PublicProfilePage({ params }: UserProfilePageProps
           </section>
         )}
       </div>
-
-      {/* ---------- Mobile action bar (visitors + guests) ----------
-          Sits just above the bottom navigation so "Message" is always one
-          thumb-tap away while scrolling. Solid background (no blur) to stay
-          cheap on low-end phones. */}
-      {!isOwnProfile && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-surface px-4 py-2.5 md:hidden">
-          <ProfileAction
-            isOwnProfile={false}
-            currentUserId={currentUserId}
-            userId={userId}
-            name={user.name}
-            messageLabel={user.isOwner ? "Say hi 👋" : undefined}
-            fullWidth
-            menuPlacement="up"
-          />
-        </div>
-      )}
     </div>
   );
 }
@@ -531,7 +511,6 @@ function ProfileAction({
   name,
   messageLabel,
   fullWidth,
-  menuPlacement = "down",
 }: {
   isOwnProfile: boolean;
   currentUserId: string | null;
@@ -540,7 +519,6 @@ function ProfileAction({
   /** Overrides "Message <first name>" (the owner's account is "Doon Meet"). */
   messageLabel?: string;
   fullWidth?: boolean;
-  menuPlacement?: "down" | "up";
 }) {
   const widthClass = fullWidth ? "w-full" : "";
 
@@ -564,7 +542,7 @@ function ProfileAction({
           <MessageCircle size={17} aria-hidden="true" />
           <span className="truncate">{messageLabel ?? `Message ${name.split(" ")[0]}`}</span>
         </Link>
-        <ProfileSafetyMenu user={{ _id: userId, name }} placement={menuPlacement} />
+        <ProfileSafetyMenu user={{ _id: userId, name }} />
       </div>
     );
   }

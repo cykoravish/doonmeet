@@ -2,6 +2,10 @@
 // here. Newest first is handled below, so the order here doesn't matter.
 import type { BlogBlock, BlogPost } from "./types";
 import snowfallNearDehradun from "./posts/snowfall-near-dehradun";
+import maldevtaDehradun from "./posts/maldevta-dehradun";
+import sahastradharaDehradun from "./posts/sahastradhara-dehradun";
+import robbersCaveDehradun from "./posts/robbers-cave-dehradun";
+import placesToVisitNearDehradun from "./posts/places-to-visit-near-dehradun";
 import thingsToDoInDehradun from "./posts/things-to-do-in-dehradun";
 import dehradunToMussoorie from "./posts/dehradun-to-mussoorie";
 import howToMakeFriendsInDehradun from "./posts/how-to-make-friends-in-dehradun";
@@ -9,6 +13,10 @@ import christmasNewYearDehradunMussoorie from "./posts/christmas-new-year-dehrad
 
 const POSTS: BlogPost[] = [
   snowfallNearDehradun,
+  maldevtaDehradun,
+  sahastradharaDehradun,
+  robbersCaveDehradun,
+  placesToVisitNearDehradun,
   thingsToDoInDehradun,
   dehradunToMussoorie,
   howToMakeFriendsInDehradun,

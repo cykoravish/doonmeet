@@ -41,9 +41,9 @@ const post: BlogPost = {
       blocks: [
         {
           list: [
-            "**1. [Robber's Cave](/places/robbers-cave).** Wade through a cold stream inside a narrow gorge, where the water disappears underground and pops up again. Best on a hot afternoon.",
-            "**2. [Sahastradhara](/places/sahastradhara).** Water drips from limestone rock into sulphur pools, and locals swear a dip is good for the skin. Go early on a weekday.",
-            "**3. [Maldevta](/places/maldevta).** A green valley where the Song and Bandal rivers meet, made for a picnic. Stay off the riverbed when it rains.",
+            "**1. [Robber's Cave](/places/robbers-cave).** Wade through a cold stream inside a narrow gorge, where the water disappears underground and pops up again. Best on a hot afternoon. See [entry fee and tips for Robber's Cave](/blog/robbers-cave-dehradun).",
+            "**2. [Sahastradhara](/places/sahastradhara).** Water drips from limestone rock into sulphur pools, and locals swear a dip is good for the skin. Go early on a weekday, and see [if Sahastradhara is worth it now](/blog/sahastradhara-dehradun).",
+            "**3. [Maldevta](/places/maldevta).** A green valley where the Song and Bandal rivers meet, made for a picnic. Stay off the riverbed when it rains, and read [what visitors say about Maldevta](/blog/maldevta-dehradun) before you go.",
             "**4. [Asan Barrage](/places/asan-barrage).** Uttarakhand's first Ramsar site. In winter, thousands of migratory ducks arrive, so bring binoculars.",
           ],
         },
@@ -95,6 +95,7 @@ const post: BlogPost = {
             "**16. [Chakrata](/places/chakrata) and [Tiger Falls](/places/tiger-falls).** A long drive via Kalsi to quiet hills and a waterfall often called one of India's highest direct drops.",
           ],
         },
+        "Want more ideas outside the city? See [8 places to visit near Dehradun](/blog/places-to-visit-near-dehradun), nearest first.",
       ],
     },
     {
