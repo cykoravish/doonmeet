@@ -24,7 +24,7 @@ const BATCH = 20;
 
 export function welcomeText(name: string): string {
   const first = name.trim().split(/\s+/)[0] || "there";
-  return `Hi ${first}! DoonMeet pe aapka swagat hai 👋\nBahut accha laga ki aap join hue 🙂`;
+  return `Hi ${first}, I'm Ravish 👋\nI live in Dehradun, near Shimla Bypass Road. What about you?`;
 }
 
 let running = false;
