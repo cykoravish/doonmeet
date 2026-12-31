@@ -36,7 +36,7 @@ export default function BlogPostCard({ post, priority = false }: { post: BlogPos
         <h2 className="mt-1 text-lg leading-snug font-extrabold group-hover:underline">{post.title}</h2>
         <p className="mt-1.5 line-clamp-3 text-[15px] leading-relaxed text-muted">{post.description}</p>
         <p className="mt-auto pt-3 text-sm text-muted">
-          <time dateTime={post.publishedAt}>{dateFormat.format(istDate(post.publishedAt))}</time> ·{" "}
+          <time dateTime={post.updatedAt}>{dateFormat.format(istDate(post.updatedAt))}</time> ·{" "}
           {readingMinutes(post)} min read
         </p>
       </div>

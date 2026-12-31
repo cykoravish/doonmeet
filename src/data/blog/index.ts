@@ -1,7 +1,9 @@
 // All blog posts. To publish a post: add its file under ./posts and list it
-// here. Newest first is handled below, so the order here doesn't matter.
+// here. Freshest first is handled below, so the order here only
+// matters for posts with the same updatedAt.
 import type { BlogBlock, BlogPost } from "./types";
 import snowfallNearDehradun from "./posts/snowfall-near-dehradun";
+import dehradunWeatherByMonth from "./posts/dehradun-weather-by-month";
 import maldevtaDehradun from "./posts/maldevta-dehradun";
 import sahastradharaDehradun from "./posts/sahastradhara-dehradun";
 import robbersCaveDehradun from "./posts/robbers-cave-dehradun";
@@ -13,6 +15,7 @@ import christmasNewYearDehradunMussoorie from "./posts/christmas-new-year-dehrad
 
 const POSTS: BlogPost[] = [
   snowfallNearDehradun,
+  dehradunWeatherByMonth,
   maldevtaDehradun,
   sahastradharaDehradun,
   robbersCaveDehradun,
@@ -23,7 +26,10 @@ const POSTS: BlogPost[] = [
   christmasNewYearDehradunMussoorie,
 ];
 
-const byNewest = [...POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+// Freshest first: a post we just updated comes before older ones, so Home,
+// /blog and Google see current guides (like snowfall in winter) at the top.
+// Array.sort is stable: posts with equal dates keep the order of POSTS.
+const byNewest = [...POSTS].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
 export function getAllPosts(): BlogPost[] {
   return byNewest;
@@ -39,6 +45,15 @@ export function getPostsLinkingTo(path: string): BlogPost[] {
   return byNewest.filter((post) =>
     [...post.intro, ...post.sections.flatMap((s) => s.blocks.map(blockText))].some((text) => text.includes(marker))
   );
+}
+
+/** Posts to read next: same category first, then the freshest others. */
+export function getRelatedPosts(post: BlogPost, limit = 3): BlogPost[] {
+  const others = byNewest.filter((p) => p.slug !== post.slug);
+  return [
+    ...others.filter((p) => p.category === post.category),
+    ...others.filter((p) => p.category !== post.category),
+  ].slice(0, limit);
 }
 
 const WORDS_PER_MINUTE = 200;

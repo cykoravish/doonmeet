@@ -1,12 +1,13 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ChevronDown } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 import BackLink from "@/components/shared/BackLink";
 import JsonLd from "@/components/seo/JsonLd";
 import BlogText from "@/components/blog/BlogText";
 import ShareButton from "@/components/events/ShareButton";
-import { getAllPosts, getPost, istDate, readingMinutes } from "@/data/blog";
+import { getAllPosts, getPost, getRelatedPosts, istDate, readingMinutes } from "@/data/blog";
 import { SITE_NAME, SITE_URL, absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 // Posts live in code: rendering a post needs no database call, and any slug
@@ -47,6 +48,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   const url = absoluteUrl(`/blog/${post.slug}`);
   const updated = post.updatedAt !== post.publishedAt;
+  const related = getRelatedPosts(post);
 
   const articleJsonLd = {
     "@context": "https://schema.org",
@@ -111,7 +113,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <h1 className="mt-1 text-[28px] leading-tight font-extrabold sm:text-4xl">{post.title}</h1>
           <p className="mt-2 text-sm text-muted">
             By {SITE_NAME} Team ·{" "}
-            <time dateTime={post.publishedAt}>{dateFormat.format(istDate(post.publishedAt))}</time> ·{" "}
+            {updated && "Updated "}
+            <time dateTime={post.updatedAt}>{dateFormat.format(istDate(post.updatedAt))}</time> ·{" "}
             {readingMinutes(post)} min read
           </p>
           <div className="mt-3 flex">
@@ -225,11 +228,38 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
         {updated && (
           <p className="mt-6 text-sm text-muted">
-            Last updated:{" "}
-            <time dateTime={post.updatedAt}>{dateFormat.format(istDate(post.updatedAt))}</time>
+            First published:{" "}
+            <time dateTime={post.publishedAt}>{dateFormat.format(istDate(post.publishedAt))}</time>
           </p>
         )}
       </article>
+
+      {related.length > 0 && (
+        <section aria-labelledby="blog-related-title" className="mt-10">
+          <h2 id="blog-related-title" className="mb-3 text-xl font-extrabold sm:text-2xl">
+            More Dehradun guides
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {related.map((p) => (
+              <li key={p.slug}>
+                <Link
+                  href={`/blog/${p.slug}`}
+                  className="flex items-center gap-3 rounded-[16px] border border-border bg-surface p-3.5 transition-colors hover:bg-surface-2"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary-soft text-primary-fg">
+                    <BookOpen size={19} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] leading-snug font-semibold text-text">{p.title}</span>
+                    <span className="block text-[13px] text-muted">{p.category}</span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

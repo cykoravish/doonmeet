@@ -110,6 +110,26 @@ export default async function PlacesPage() {
               <Link href="/blog/dehradun-to-mussoorie" className={linkClass}>
                 Dehradun to Mussoorie guide
               </Link>
+              . Going a little further? See{" "}
+              <Link href="/blog/places-to-visit-near-dehradun" className={linkClass}>
+                places to visit near Dehradun
+              </Link>{" "}
+              and, in winter,{" "}
+              <Link href="/blog/snowfall-near-dehradun" className={linkClass}>
+                where to find snowfall near Dehradun
+              </Link>
+              . We also read what visitors say about{" "}
+              <Link href="/blog/robbers-cave-dehradun" className={linkClass}>
+                Robber&apos;s Cave entry fee and water
+              </Link>{" "}
+              and{" "}
+              <Link href="/blog/sahastradhara-dehradun" className={linkClass}>
+                Sahastradhara after the flood
+              </Link>
+              . Not sure when to come? Check{" "}
+              <Link href="/blog/dehradun-weather-by-month" className={linkClass}>
+                Dehradun weather by month
+              </Link>
               .
             </p>
           </>

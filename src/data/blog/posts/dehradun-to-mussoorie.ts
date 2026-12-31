@@ -6,17 +6,23 @@ import type { BlogPost } from "../types";
 // barriers and advance registration advisories (Garhwal Post, Outlook
 // Traveller); Dehradun–Mussoorie ropeway from Purkul to Library Chowk under
 // construction, ~15 min ride, target end of 2026 and not open yet (Swarajya,
-// Daily Jagran, Aug 2026). Left out on purpose: bus and taxi fares, exact
+// Daily Jagran, Aug 2026). Re-checked 2026-12-31: distance 33 to 40 km by
+// starting point, railway station 34 to 35 km (Zingbus, Dehradun Drives);
+// ropeway still not carrying passengers, no opening date (thedehradun.in,
+// Starfish Homestays, Dec 2026). Malsi's 25 km = 35 minus the 10 km from the
+// city on our Malsi page. Left out on purpose: bus and taxi fares, exact
 // toll and entry fee amounts (they change and sources disagree).
 const post: BlogPost = {
   slug: "dehradun-to-mussoorie",
   title: "Dehradun to Mussoorie: Distance, Bus, Taxi and the Kipling Trail",
-  seoTitle: "Dehradun to Mussoorie: Distance, Bus, Taxi & Trail",
+  seoTitle: "Dehradun to Mussoorie Distance (35 km), Bus & Taxi",
   description:
-    "How to get from Dehradun to Mussoorie: distance and time, buses, shared taxis, driving tips, the Kipling Trail on foot, and the new ropeway that's being built.",
+    "Dehradun to Mussoorie is about 35 km, roughly an hour by road. How to go by bus, shared taxi, car or on foot, weekend traffic tips and ropeway status.",
   keywords: [
     "Dehradun to Mussoorie",
     "Dehradun to Mussoorie distance",
+    "Mussoorie to Dehradun distance",
+    "Dehradun se Mussoorie kitni door hai",
     "Dehradun to Mussoorie bus",
     "Dehradun to Mussoorie taxi",
     "Kipling Trail",
@@ -24,7 +30,7 @@ const post: BlogPost = {
   ],
   category: "Day trips",
   publishedAt: "2026-12-05",
-  updatedAt: "2026-12-05",
+  updatedAt: "2026-12-31",
   image: {
     src: "/images/places/mussoorie-mall-road.webp",
     alt: "Mall Road in Mussoorie with shops and hotels along the hillside",
@@ -38,13 +44,21 @@ const post: BlogPost = {
     },
   },
   intro: [
-    "Mussoorie is Dehradun's favourite escape, and it's close: about 35 km by road, roughly an hour on a normal day. How you go up changes the whole trip, though. Here's every way to get there, with the things locals wish someone had told them.",
+    "**Mussoorie is about 35 km from Dehradun by road, and the drive takes roughly an hour on a normal day.** On weekends and holidays, keep two hours. How you go up changes the whole trip, though. Here's every way to get there, with the things locals wish someone had told them.",
   ],
   sections: [
     {
-      heading: "Distance and travel time",
+      heading: "Dehradun to Mussoorie distance and travel time",
       blocks: [
-        "The road distance is about 35 km. Without traffic the drive takes around an hour. On weekends, holidays and snow days it can take two hours or more, mostly because of jams near the top. If you're going on a weekend, leave early in the morning.",
+        "The exact number depends on where in the city you start:",
+        {
+          list: [
+            "**From the city centre:** about 35 km.",
+            "**From Dehradun railway station:** 34 to 35 km.",
+            "**From [Malsi Deer Park](/places/malsi-deer-park):** roughly 25 km, as you are already on the Mussoorie road.",
+          ],
+        },
+        "Without traffic the drive takes around an hour. On weekends, holidays and snow days it can take two hours or more, mostly because of jams near the top. If you're going on a weekend, leave early in the morning.",
       ],
     },
     {
@@ -81,7 +95,7 @@ const post: BlogPost = {
     {
       heading: "The Dehradun–Mussoorie ropeway (coming soon)",
       blocks: [
-        "A ropeway of a little over 5 km is being built from Purkul village near Dehradun to Library Chowk in Mussoorie. Once it runs, the trip is expected to take about 15 minutes. Construction was set back by heavy rain damage, and the target is the end of 2026. As of December 2026 it hasn't opened yet; we'll update this guide when it does.",
+        "A ropeway of a little over 5 km is being built from Purkul village near Dehradun to Library Chowk in Mussoorie. Once it runs, the trip is expected to take about 15 minutes. Construction was set back by heavy rain damage, and the target was the end of 2026. As of 31 December 2026 it isn't carrying passengers, and we found no opening date. We'll update this guide when it opens.",
       ],
     },
     {
@@ -96,6 +110,10 @@ const post: BlogPost = {
     {
       q: "How far is Mussoorie from Dehradun?",
       a: "About 35 km by road, roughly an hour's drive without traffic. Weekends and holidays can take two hours or more.",
+    },
+    {
+      q: "Dehradun se Mussoorie kitni door hai?",
+      a: "Sadak se lagbhag 35 km. Normal din me kareeb 1 ghanta lagta hai, weekend aur chhuttiyon me 2 ghante ya usse zyada.",
     },
     {
       q: "What is the cheapest way to go from Dehradun to Mussoorie?",

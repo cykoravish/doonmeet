@@ -87,14 +87,14 @@ const GUIDES: Record<string, PlaceGuide> = {
       {
         heading: "Things to do in Maldevta",
         paragraphs: [
-          "Spread a mat by the river for a picnic. From Maldevta bridge, a kachcha path follows the Song upstream to a small waterfall about 1.3 km away, an easy 15 to 20 minute walk.",
+          "Spread a mat by the river for a picnic. From Maldevta bridge, a kachcha path follows the Song upstream to a small waterfall about 1.3 km away, an easy 15 to 20 minute walk. It is full only in the rainy season and for some time after it, and a visitor found it dry in November 2026. Read what to expect at the [Maldevta waterfall](/blog/maldevta-dehradun) before you go.",
           "History lovers can look for the old Kalanga canal, one of the few surviving pieces of Dehradun's old canal network. Riverside camps and resorts nearby offer stays if you want to make a day of it.",
         ],
       },
       {
         heading: "Safety in the monsoon",
         paragraphs: [
-          "The rivers here can rise very fast. In August 2022, heavy rain caused flash floods in Maldevta and nearby villages, washing away roads and homes. In the monsoon, check the forecast, stay off the riverbed and never cross fast-flowing water. If it's raining up in the hills, stay on high ground.",
+          "The rivers here can rise very fast. In August 2022, heavy rain caused flash floods in Maldevta and nearby villages, washing away roads and homes. In September 2025, a flood took away a big part of the road between Raipur and Maldevta. In the monsoon, check the forecast, stay off the riverbed and never cross fast-flowing water. If it's raining up in the hills, stay on high ground.",
         ],
       },
       {
@@ -106,12 +106,16 @@ const GUIDES: Record<string, PlaceGuide> = {
     ],
     faqs: [
       {
+        q: "Is there an entry fee for Maldevta?",
+        a: "No. Maldevta is an open riverside area and there is no ticket.",
+      },
+      {
         q: "How far is Maldevta from Dehradun?",
         a: "About 13 km from the Clock Tower via Raipur, 35 to 45 minutes by road.",
       },
       {
         q: "Is there a waterfall at Maldevta?",
-        a: "Yes, a small one about 1.3 km upstream from Maldevta bridge, an easy 15 to 20 minute walk along the river.",
+        a: "Yes, a small one about 1.3 km upstream from Maldevta bridge, an easy 15 to 20 minute walk along the river. It can be almost dry in winter and summer.",
       },
       {
         q: "Is it safe to visit Maldevta in the monsoon?",
@@ -122,7 +126,7 @@ const GUIDES: Record<string, PlaceGuide> = {
         a: "October to March for pleasant weather. In summer the river is a cool escape, but only step in where the water is calm and shallow.",
       },
     ],
-    updatedAt: "2026-12-05",
+    updatedAt: "2026-12-31",
   },
 
   "clock-tower": {
@@ -347,6 +351,10 @@ const GUIDES: Record<string, PlaceGuide> = {
     ],
     faqs: [
       {
+        q: "Is there a Mall Road in Dehradun?",
+        a: "Yes, Dehradun city has its own Mall Road, but it is a different place. The famous hill walk with shops and valley views is Mall Road in Mussoorie, about 35 km away.",
+      },
+      {
         q: "How far is Mussoorie Mall Road from Dehradun?",
         a: "About 35 km, roughly an hour's drive. On weekends and holidays, traffic can make it much longer.",
       },
@@ -363,7 +371,7 @@ const GUIDES: Record<string, PlaceGuide> = {
         a: "Gun Hill by ropeway, Camel's Back Road, Christ Church, Landour, George Everest House and Kempty Falls.",
       },
     ],
-    updatedAt: "2026-12-05",
+    updatedAt: "2026-12-31",
   },
 
   "malsi-deer-park": {
@@ -383,7 +391,7 @@ const GUIDES: Record<string, PlaceGuide> = {
       {
         heading: "Visiting tips",
         paragraphs: [
-          "Go in the morning, when the animals are more active and the paths are cooler. Opening days, hours and ticket prices can change, so check before you go. Please don't feed or tease the animals.",
+          "The zoo is closed on Mondays. On other days, recent guides give the hours as about 10 am to 5 pm, and the ticket counter shuts earlier, so don't reach late in the afternoon. Mornings are best, when the animals are more active and the paths are cooler. Hours and ticket prices can change, so check before you go. Please don't feed or tease the animals.",
         ],
       },
       {
@@ -394,6 +402,10 @@ const GUIDES: Record<string, PlaceGuide> = {
       },
     ],
     faqs: [
+      {
+        q: "On which day is Malsi Deer Park closed?",
+        a: "Monday. On other days it is open from about 10 am to 5 pm. Try to reach by early afternoon, because the ticket counter closes before the gate.",
+      },
       {
         q: "Is Malsi Deer Park the same as Dehradun Zoo?",
         a: "Yes. Malsi Deer Park was renamed Dehradun Zoo in 2015, but most locals still call it Malsi.",
@@ -411,7 +423,7 @@ const GUIDES: Record<string, PlaceGuide> = {
         a: "About 10 km from the city, on the road to Mussoorie.",
       },
     ],
-    updatedAt: "2026-12-05",
+    updatedAt: "2026-12-31",
   },
 
   fri: {
