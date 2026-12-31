@@ -13,6 +13,11 @@ import type { BlogPost } from "../types";
 // - Landour vehicle cap: Garhwal Post, 2026.
 // - Travellers' experiences: public trip reports and Q&A threads on Tripoto
 //   (mostly 2020), retold in our own words, nobody named.
+// - Status re-checked 2026-12-31: no confirmed snow in Mussoorie or Dhanaulti
+//   (Himalaya Shelter, 29 Dec; Starfish Homestays, 22 Dec), none found for
+//   Chakrata. High peaks white as seen from Mussoorie: Amar Ujala 14 Dec 2026.
+// - Search Console, Dec 2026: people who click want the nearest place and
+//   whether it has snowed yet, so the title and the first sections say that.
 // Left out on purpose: weather forecasts (they go stale and disagreed), the
 // Landour registration website (sources disagree on the address), Dhanaulti's
 // distance from Dehradun (61-74 km) and Nag Tibba permit details.
@@ -21,14 +26,16 @@ import type { BlogPost } from "../types";
 const post: BlogPost = {
   slug: "snowfall-near-dehradun",
   title: "Does It Snow in Dehradun? Where to Find Snowfall Nearby",
-  seoTitle: "Snowfall in Dehradun? Where to See Snow Near the City",
+  seoTitle: "Snowfall Near Dehradun 2026-27: Nearest Places & Status",
   description:
-    "It almost never snows in Dehradun city, but Mussoorie, Dhanaulti and Chakrata get snow most winters. When to go, and what past visitors learned.",
+    "Has it snowed near Dehradun yet? This winter's status, the nearest places to see snow (Mussoorie, Dhanaulti, Chakrata), the best month and road tips.",
   keywords: [
     "does it snow in Dehradun",
     "snowfall in Dehradun",
     "snowfall near Dehradun",
     "where to see snow near Dehradun",
+    "nearest snowfall place from Dehradun",
+    "Dehradun me snowfall",
     "snowfall in Mussoorie",
     "Dhanaulti snowfall",
     "Chakrata snowfall",
@@ -36,7 +43,7 @@ const post: BlogPost = {
   ],
   category: "Day trips",
   publishedAt: "2026-12-05",
-  updatedAt: "2026-12-25",
+  updatedAt: "2026-12-31",
   image: {
     src: "/images/blog/snowfall-near-dehradun.webp",
     alt: "Snow-covered Mussoorie and Landour on a clear winter morning, with the plains far below",
@@ -55,28 +62,22 @@ const post: BlogPost = {
   ],
   sections: [
     {
-      heading: "This winter so far",
+      heading: "Has it snowed near Dehradun yet? Winter 2026-27",
       blocks: [
-        "As of 25 December 2026, we haven't found a confirmed report of snow in Mussoorie, Dhanaulti or Chakrata this season. That's not strange. Last winter, all three had to wait until 23 January 2026 for their first snow. The winter before that, Mussoorie got it early, on 9 December.",
-        "So if you've booked for New Year, go for the hills and the bonfire, and treat snow as a bonus. If snow is the whole point of your trip, keep your dates loose and aim for the second half of January.",
+        "**Not yet, as far as we can tell.** As of 31 December 2026, we haven't found a confirmed report of snow in Mussoorie, Dhanaulti or Chakrata this season. That's not strange. Last winter, all three had to wait until 23 January 2026 for their first snow. The winter before that, Mussoorie got it early, on 9 December.",
+        "Seen photos of white mountains from Mussoorie this month? On a clear day, that's the high Himalayan peaks far behind the town, not snow in the town itself.",
+        "So if you've booked for New Year, go for the hills and the bonfire, and treat snow as a bonus. If snow is the whole point of your trip, keep your dates loose and aim for the second half of January. For the city itself, see [Dehradun weather by month](/blog/dehradun-weather-by-month).",
       ],
     },
     {
-      heading: "Has it ever snowed in Dehradun city?",
-      blocks: [
-        "Yes, but you'd have to ask someone's dada-dadi. Ruskin Bond has written about snow falling on Dehra in January 1945, and it had melted by the next morning. The state weather office has also said that Rajpur, on the edge of the city, used to get decent snow in the past.",
-        "Since then, an early-morning hailstorm once had people so sure it was snow that the weather office had to step in and say it wasn't. But here's a useful sign: when Doon has a day of cold, steady winter rain, the hills above are often getting snow. That's exactly what happened on 23 January 2026.",
-      ],
-    },
-    {
-      heading: "Where to see snowfall near Dehradun",
+      heading: "Nearest places to see snowfall from Dehradun",
       blocks: [
         {
           list: [
-            "**Closest:** Mussoorie and Landour. Easy to reach, but the snow can be gone in hours.",
-            "**Best balance:** Dhanaulti and Surkanda Devi. Higher up, so the chances are better.",
-            "**Most snow:** Chakrata and Lokhandi. Also the easiest place to get stuck.",
-            "**On foot:** Nag Tibba, if you can handle a real trek.",
+            "**Closest:** Mussoorie and Landour, about 35 km and an hour away. Easy to reach, but the snow can be gone in hours.",
+            "**Best balance:** Dhanaulti and Surkanda Devi, around 25 km beyond Mussoorie. Higher up, so the chances are better.",
+            "**Most snow:** Chakrata and Lokhandi, about 88 km from Dehradun. Also the easiest place to get stuck.",
+            "**On foot:** Nag Tibba, a little over 3,000 m, if you can handle a real trek.",
           ],
         },
       ],
@@ -132,6 +133,13 @@ const post: BlogPost = {
       ],
     },
     {
+      heading: "Has it ever snowed in Dehradun city?",
+      blocks: [
+        "Yes, but you'd have to ask someone's dada-dadi. Ruskin Bond has written about snow falling on Dehra in January 1945, and it had melted by the next morning. The state weather office has also said that Rajpur, on the edge of the city, used to get decent snow in the past.",
+        "Since then, an early-morning hailstorm once had people so sure it was snow that the weather office had to step in and say it wasn't. But here's a useful sign: when Doon has a day of cold, steady winter rain, the hills above are often getting snow. That's exactly what happened on 23 January 2026.",
+      ],
+    },
+    {
       heading: "Find company for the trip",
       blocks: [
         "A snow trip is more fun, and safer, with a few people in the car. Ask in the [public chat](/chat) who's going this weekend, or look for trips on [DoonMeet Events](/events). Nobody's planned one yet? Post your own and let Doon join in.",
@@ -142,6 +150,10 @@ const post: BlogPost = {
     {
       q: "Does it snow in Dehradun?",
       a: "Almost never in the city itself. The nearby hills, like Mussoorie, Dhanaulti and Chakrata, get snow most winters.",
+    },
+    {
+      q: "Kya Dehradun me snowfall hota hai?",
+      a: "Dehradun city me lagbhag kabhi nahi. Barf dekhni hai to Mussoorie, Dhanaulti ya Chakrata jaiye. Sabse zyada chance January me hota hai.",
     },
     {
       q: "What is the nearest place to see snow from Dehradun?",

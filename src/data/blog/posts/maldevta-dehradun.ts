@@ -17,14 +17,16 @@ import type { BlogPost } from "../types";
 // opening hours (listings disagree), bus numbers and fares (not found).
 //
 // The place page (/places/maldevta) is the short guide. This post answers a
-// different question, "what is it really like?", so the two don't compete.
+// different question, "what is it really like, and does the waterfall have
+// water?", so the two don't compete (Search Console, Dec 2026: this post shows
+// up for "maldevta waterfall", the place page for "maldevta dehradun").
 // UPDATE the "Right now" section when the road work is over.
 const post: BlogPost = {
   slug: "maldevta-dehradun",
-  title: "Maldevta, Dehradun: What It's Really Like Before You Go",
-  seoTitle: "Maldevta Dehradun: Waterfall, River & Honest Tips",
+  title: "Maldevta Waterfall and River, Dehradun: What It's Really Like",
+  seoTitle: "Maldevta Waterfall, Dehradun: Does It Have Water Now?",
   description:
-    "Is Maldevta worth a visit? What real visitors say about the river, waterfall, road, food and crowd, plus the best time to go and how to stay safe.",
+    "Maldevta waterfall can be dry for months. When it has water, how to walk there, what visitors say about the road and river, and how to stay safe.",
   keywords: [
     "Maldevta Dehradun",
     "Maldevta waterfall",
@@ -36,7 +38,7 @@ const post: BlogPost = {
   ],
   category: "Day trips",
   publishedAt: "2026-12-25",
-  updatedAt: "2026-12-25",
+  updatedAt: "2026-12-31",
   image: {
     src: "/images/places/maldevta.webp",
     alt: "The Song river winding between green hills at Maldevta near Dehradun, seen from above in the evening",
@@ -59,6 +61,13 @@ const post: BlogPost = {
       blocks: [
         "The latest review we found is from 20 November 2026. That visitor said the waterfall was dry, work was going on along the road, and big vehicles could have trouble. A bike or small car is the safer choice for now.",
         "So go for the river, the sun and the hill views. Don't go only for the waterfall.",
+      ],
+    },
+    {
+      heading: "Where is the Maldevta waterfall?",
+      blocks: [
+        "It is a small waterfall, not a big one like [Kempty Falls](/places/kempty-falls). From the Maldevta bridge side, you walk a little over 1 km along the river. It takes about 15 to 20 minutes. There are many loose stones, so wear shoes with good grip and hold small kids by the hand.",
+        "The waterfall is full only in the rainy season and for some time after it. That is also when the river is most dangerous. **The best time to try is October**, after the heavy rain stops. The hills are still green then, and there is a better chance of water.",
       ],
     },
     {
@@ -87,13 +96,6 @@ const post: BlogPost = {
             "**Drinking by the road.** An older review warned families about this. Going in the morning helps.",
           ],
         },
-      ],
-    },
-    {
-      heading: "Where is the Maldevta waterfall?",
-      blocks: [
-        "It is a small waterfall, not a big one like [Kempty Falls](/places/kempty-falls). From the Maldevta bridge side, you walk a little over 1 km along the river. It takes about 15 to 20 minutes. There are many loose stones, so wear shoes with good grip and hold small kids by the hand.",
-        "The waterfall is full only in the rainy season and for some time after it. That is also when the river is most dangerous. **The best time to try is October**, after the heavy rain stops. The hills are still green then, and there is a better chance of water.",
       ],
     },
     {

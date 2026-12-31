@@ -25,9 +25,9 @@ const PLACE_SEO: Record<string, PlaceSeoText> = {
       "Rajpur Road is Dehradun's go-to street for cafes, Tibetan food, big brands and local boutiques, with Old Rajpur's quiet colonial lanes nearby.",
   },
   maldevta: {
-    title: "Maldevta Dehradun: Song River Picnic Spot Guide",
+    title: "Maldevta Dehradun: River, Waterfall & Picnic Spot",
     description:
-      "Maldevta is a green valley where the Song and Bandal rivers meet, 13 km from Dehradun's Clock Tower. Picnic spots, river walks and monsoon safety tips.",
+      "Maldevta is a free riverside picnic spot 13 km from Dehradun's Clock Tower, with a short walk to a waterfall. How to reach, best time and safety tips.",
   },
   "clock-tower": {
     title: "Clock Tower (Ghanta Ghar) Dehradun: History & Facts",
@@ -55,9 +55,29 @@ const PLACE_SEO: Record<string, PlaceSeoText> = {
       "Mall Road is the heart of Mussoorie, about an hour from Dehradun. Valley views, cafes, the Gun Hill ropeway and Camel's Back Road walk, plus travel tips.",
   },
   "malsi-deer-park": {
-    title: "Malsi Deer Park (Dehradun Zoo): Visitor Guide",
+    title: "Malsi Deer Park (Dehradun Zoo): Timings & Animals",
     description:
-      "Malsi Deer Park, now Dehradun Zoo, began in 1976 and sits about 10 km from the city on the Mussoorie road. Animals to see, visiting tips and how to reach.",
+      "Malsi Deer Park, now Dehradun Zoo, is closed on Mondays. Opening hours, animals to see, tips for families and how to reach it on the Mussoorie road.",
+  },
+  "tapkeshwar-temple": {
+    title: "Tapkeshwar Temple Dehradun: Shiva Cave Temple Guide",
+    description:
+      "Tapkeshwar Mahadev is an old Shiva temple inside a natural cave in Dehradun, where water drips onto the Shivling. How to reach, best time and tips.",
+  },
+  "paltan-bazaar": {
+    title: "Paltan Bazaar Dehradun: What to Buy, Eat & Location",
+    description:
+      "Paltan Bazaar is Dehradun's busiest market, right next to the Clock Tower. Clothes, spices, basmati rice and street food, plus how to reach and when to go.",
+  },
+  "prakasheshwar-mahadev-temple": {
+    title: "Prakasheshwar Mahadev Temple, Mussoorie Road",
+    description:
+      "Prakasheshwar Mahadev is the red-and-white Shiva temple on the Dehradun to Mussoorie road that accepts no donations. How to reach, best time and tips.",
+  },
+  "kalsi-ashoka-edict": {
+    title: "Kalsi Ashoka Rock Edict: History & How to Reach",
+    description:
+      "The Kalsi rock edict near Dehradun is a boulder carved with Emperor Ashoka's words over 2,200 years ago, near the Yamuna. How to reach, best time and tips.",
   },
   fri: {
     title: "Forest Research Institute (FRI) Dehradun: Guide",
