@@ -25,7 +25,6 @@ import { isOwnerId } from "@/lib/owner";
 import { announceAccepted, authorizeDmSend, effectiveStatus, requestViewFor } from "@/lib/dmRequests";
 import { prepareRoomReply } from "@/lib/roomChat";
 import { isSolicitation } from "@/lib/contentFilter";
-import { registerQuizSocket } from "@/lib/quiz/engine";
 import { initVoice, registerVoiceSocket } from "@/lib/voice/engine";
 import { initDmCalls, registerDmCallSocket } from "@/lib/voice/dmCall";
 
@@ -171,9 +170,6 @@ export function initSocket(httpServer: HttpServer): SocketServer {
     socket.on("room:leave", () => {
       socket.leave("room:global");
     });
-
-    // Doon Quiz — answers, re-sync after reconnect, owner test start.
-    registerQuizSocket(socket, { userId: socket.userId, name: socket.name, avatar: socket.avatar });
 
     // Voice call in the public chat (max 5 people, audio phone-to-phone).
     registerVoiceSocket(socket, { userId: socket.userId, name: socket.name, avatar: socket.avatar });

@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import DMMessageItem from "./DMMessageItem";
+import LinkWarningSheet from "./LinkWarningSheet";
 import MessageActionsSheet from "./MessageActionsSheet";
 import ShareProfileSheet from "./ShareProfileSheet";
 import Avatar from "@/components/ui/Avatar";
@@ -110,6 +111,9 @@ export default function DMChatWindow({
   // Reply / reactions / profile sharing.
   const [replyingTo, setReplyingTo] = useState<DMMessage | null>(null);
   const [actionsForId, setActionsForId] = useState<string | null>(null);
+  // A link to another website, waiting for "Open link" in the warning sheet.
+  const [linkToOpen, setLinkToOpen] = useState<string | null>(null);
+  const closeLinkWarning = useCallback(() => setLinkToOpen(null), []);
   const [shareOpen, setShareOpen] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -847,6 +851,7 @@ export default function DMChatWindow({
                         onOpenActions={openActions}
                         onToggleReaction={toggleReaction}
                         onJumpTo={jumpToMessage}
+                        onOpenLink={setLinkToOpen}
                         receipt={isOwn ? (row.index <= seenIndex ? "seen" : "sent") : undefined}
                         onHeart={isBlocked || requestView !== "none" ? undefined : heartMessage}
                       />
@@ -989,6 +994,8 @@ export default function DMChatWindow({
           </form>
         </div>
       )}
+
+      {linkToOpen && <LinkWarningSheet href={linkToOpen} onClose={closeLinkWarning} />}
 
       {actionsFor && (
         <MessageActionsSheet

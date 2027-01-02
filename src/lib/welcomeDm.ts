@@ -24,7 +24,7 @@ const BATCH = 20;
 
 export function welcomeText(name: string): string {
   const first = name.trim().split(/\s+/)[0] || "there";
-  return `Hi ${first}, I'm Ravish 👋\nI live in Dehradun, near Shimla Bypass Road. What about you?`;
+  return `Hi ${first}, I'm Ravish 👋\nI'm from Dehradun. How are you?`;
 }
 
 let running = false;

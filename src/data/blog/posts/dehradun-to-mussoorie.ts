@@ -76,7 +76,7 @@ const post: BlogPost = {
     {
       heading: "Driving yourself",
       blocks: [
-        "The road climbs past [Malsi Deer Park](/places/malsi-deer-park) and [Prakasheshwar Mahadev Temple](/places/prakasheshwar-mahadev-temple) near Kuthal Gate, a popular stop for tea and darshan. After that come the hairpin bends, so drive slowly and use your horn on blind turns.",
+        "The road climbs past [Malsi Deer Park](/places/malsi-deer-park) and [Prakasheshwar Mahadev Temple](/places/prakasheshwar-mahadev-temple) near Kuthal Gate, a popular stop for tea and darshan. After that come the hairpin bends, so drive slowly and use your horn on blind turns. Want a coffee with a view on the way? First Gear Cafe is on this road, and it's in our list of the [best cafes in Dehradun](/blog/best-cafes-in-dehradun).",
         {
           list: [
             "**Fees and FASTag:** Mussoorie collects tourist fees at its barriers, and FASTag is being used there. Keep it recharged.",

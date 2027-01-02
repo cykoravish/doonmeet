@@ -69,7 +69,7 @@ interface VoiceState {
 }
 
 // API routes run in Next's own copy of this module; keep one shared state per
-// process (like the quiz engine and getIO()).
+// process (like getIO()).
 const shared = globalThis as typeof globalThis & { __doonVoice?: VoiceState };
 const state: VoiceState = (shared.__doonVoice ??= { io: null, call: null, lastOwnerAlertAt: 0 });
 

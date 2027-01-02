@@ -77,7 +77,7 @@ const post: BlogPost = {
     {
       heading: "6. Make food the excuse",
       blocks: [
-        "Food is the easiest icebreaker there is. Suggest a chaat crawl through [Paltan Bazaar](/places/paltan-bazaar), a momo hunt or a cafe evening on [Rajpur Road](/places/rajpur-road), and see who turns up. [Doon Foodies](/communities/doon-foodies) is the place to ask where the best momos are.",
+        "Food is the easiest icebreaker there is. Suggest a chaat crawl through [Paltan Bazaar](/places/paltan-bazaar), a momo hunt or a cafe evening on [Rajpur Road](/places/rajpur-road), and see who turns up. [Doon Foodies](/communities/doon-foodies) is the place to ask where the best momos are, and our list of the [best cafes in Dehradun](/blog/best-cafes-in-dehradun) helps you pick a table.",
       ],
     },
     {

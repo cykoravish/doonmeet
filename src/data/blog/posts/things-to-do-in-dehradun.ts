@@ -68,7 +68,7 @@ const post: BlogPost = {
         {
           list: [
             "**9. [Paltan Bazaar](/places/paltan-bazaar).** The old market right next to the Clock Tower. Come hungry: the chaat lane is a must.",
-            "**10. [Rajpur Road](/places/rajpur-road).** Cafes, Tibetan food and evening walks, plus old bakeries famous for their rusk. Take a packet home.",
+            "**10. [Rajpur Road](/places/rajpur-road).** Cafes, Tibetan food and evening walks, plus old bakeries famous for their rusk. Take a packet home. Can't choose? See our list of the [best cafes in Dehradun](/blog/best-cafes-in-dehradun).",
           ],
         },
       ],

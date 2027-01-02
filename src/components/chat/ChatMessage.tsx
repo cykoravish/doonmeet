@@ -4,6 +4,7 @@ import { memo } from "react";
 import { Reply } from "lucide-react";
 import ChatUserActions from "./ChatUserActions";
 import Avatar from "@/components/ui/Avatar";
+import MessageText from "./MessageText";
 import { useMessageGestures } from "./useMessageGestures";
 import type { RoomReplyTo } from "@/lib/roomShared";
 
@@ -30,6 +31,7 @@ interface ChatMessageProps {
   onReply: (messageId: string) => void;
   onOpenActions: (messageId: string) => void;
   onJumpTo: (messageId: string) => void;
+  onOpenLink: (href: string) => void;
 }
 
 // Two theme-aware name colours so neighbouring speakers are easy to tell
@@ -62,6 +64,7 @@ function ChatMessage({
   onReply,
   onOpenActions,
   onJumpTo,
+  onOpenLink,
 }: ChatMessageProps) {
   const { columnRef, hintRef, rowHandlers } = useMessageGestures({
     onSwipeReply: () => onReply(messageId),
@@ -172,7 +175,7 @@ function ChatMessage({
                 </span>
               </button>
             ))}
-          {content}
+          <MessageText content={content} isOwn={isOwn} onOpenLink={onOpenLink} />
           <span
             className={`ml-2 inline-block translate-y-0.5 align-bottom text-[11px] leading-none ${
               isOwn ? "text-on-primary/75" : "text-muted"

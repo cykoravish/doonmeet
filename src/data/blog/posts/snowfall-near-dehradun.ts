@@ -144,6 +144,7 @@ const post: BlogPost = {
     {
       heading: "Find company for the trip",
       blocks: [
+        "Meet over breakfast in the city before you drive up. Some of the [best cafes in Dehradun](/blog/best-cafes-in-dehradun) open at 8 AM.",
         "A snow trip is more fun, and safer, with a few people in the car. Ask in the [public chat](/chat) who's going this weekend, or look for trips on [DoonMeet Events](/events). Nobody's planned one yet? Post your own and let Doon join in.",
       ],
     },

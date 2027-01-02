@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, CheckCheck, Reply, SmilePlus } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
 import PhotoViewButton from "@/components/ui/PhotoViewButton";
+import MessageText from "./MessageText";
 import { useMessageGestures } from "./useMessageGestures";
 import type { DMMessage } from "./dmTypes";
 
@@ -26,6 +27,7 @@ interface DMMessageItemProps {
   onOpenActions: (message: DMMessage) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
   onJumpTo: (messageId: string) => void;
+  onOpenLink: (href: string) => void;
   /** My messages only: ✓ sent / ✓✓ seen by the other person. */
   receipt?: "sent" | "seen";
   /** Double tap → ❤️. Omitted when reacting isn't possible (e.g. blocked). */
@@ -71,6 +73,7 @@ function DMMessageItem({
   onOpenActions,
   onToggleReaction,
   onJumpTo,
+  onOpenLink,
   receipt,
   onHeart,
 }: DMMessageItemProps) {
@@ -208,7 +211,7 @@ function DMMessageItem({
             </>
           ) : (
             <>
-              {message.content}
+              <MessageText content={message.content} isOwn={isOwn} onOpenLink={onOpenLink} />
               <span
                 className={`ml-2 inline-flex translate-y-0.5 items-center gap-0.5 align-bottom text-[11px] leading-none ${
                   isOwn ? "text-on-primary/75" : "text-muted"

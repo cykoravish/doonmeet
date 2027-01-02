@@ -4,9 +4,9 @@ import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } fro
 import { onConnected, onReconnected, useSocket } from "@/lib/socket-client";
 import { ChevronUp, Loader2, MessagesSquare, Phone, Reply, Send, X } from "lucide-react";
 import ChatMessage from "./ChatMessage";
+import LinkWarningSheet from "./LinkWarningSheet";
 import MessageActionsSheet from "./MessageActionsSheet";
 import JoinChatModal from "./JoinChatModal";
-import QuizPanel from "./quiz/QuizPanel";
 import VoiceCallBar from "./voice/VoiceCallBar";
 import VoiceJoinSheet from "./voice/VoiceJoinSheet";
 import type { VoiceCall } from "./voice/useVoiceCall";
@@ -57,6 +57,9 @@ export default function ChatRoom({ currentUser, onStartDm, about, voice }: ChatR
   // Reply bar above the composer / long-press sheet / jump-to highlight.
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [actionsForId, setActionsForId] = useState<string | null>(null);
+  // A link to another website, waiting for "Open link" in the warning sheet.
+  const [linkToOpen, setLinkToOpen] = useState<string | null>(null);
+  const closeLinkWarning = useCallback(() => setLinkToOpen(null), []);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesRef = useRef(messages);
@@ -324,13 +327,6 @@ export default function ChatRoom({ currentUser, onStartDm, about, voice }: ChatR
       {/* Voice call: a "Join" strip, or the call itself once you're on it. */}
       <VoiceCallBar voice={voice} currentUserId={currentUser?._id ?? null} onOpenJoin={openVoice} />
 
-      {/* Doon Quiz: a slim strip between games, the live game at 9 PM. */}
-      <QuizPanel
-        socket={socket}
-        loggedIn={!!currentUser}
-        onNeedLogin={() => setShowJoinModal(true)}
-      />
-
       {/* The relative box anchors the round "jump to latest" button just above
           the composer, however tall the composer (reply bar, notices) gets. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -402,6 +398,7 @@ export default function ChatRoom({ currentUser, onStartDm, about, voice }: ChatR
                       onReply={startReply}
                       onOpenActions={openActions}
                       onJumpTo={jumpToMessage}
+                      onOpenLink={setLinkToOpen}
                     />
                   ))}
                 </section>
@@ -520,6 +517,8 @@ export default function ChatRoom({ currentUser, onStartDm, about, voice }: ChatR
           </button>
         </form>
       </div>
+
+      {linkToOpen && <LinkWarningSheet href={linkToOpen} onClose={closeLinkWarning} />}
 
       {actionsFor && (
         <MessageActionsSheet

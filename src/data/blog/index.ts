@@ -3,6 +3,7 @@
 // matters for posts with the same updatedAt.
 import type { BlogBlock, BlogPost } from "./types";
 import snowfallNearDehradun from "./posts/snowfall-near-dehradun";
+import bestCafesInDehradun from "./posts/best-cafes-in-dehradun";
 import dehradunWeatherByMonth from "./posts/dehradun-weather-by-month";
 import maldevtaDehradun from "./posts/maldevta-dehradun";
 import sahastradharaDehradun from "./posts/sahastradhara-dehradun";
@@ -15,6 +16,7 @@ import christmasNewYearDehradunMussoorie from "./posts/christmas-new-year-dehrad
 
 const POSTS: BlogPost[] = [
   snowfallNearDehradun,
+  bestCafesInDehradun,
   dehradunWeatherByMonth,
   maldevtaDehradun,
   sahastradharaDehradun,
