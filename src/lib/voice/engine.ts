@@ -19,6 +19,7 @@ import { sendVoiceCallStartedEmail } from "@/lib/email";
 import { OWNER_USER_ID, isOwnerId } from "@/lib/owner";
 import { isRateLimited } from "@/lib/rateLimitStore";
 import { getSenderState } from "@/lib/safety";
+import { isInDmCall } from "./dmCallState";
 import {
   VOICE_MAX_MEMBERS,
   type VoiceCallPublic,
@@ -171,6 +172,8 @@ async function join(socket: Socket, user: VoiceSocketUser): Promise<VoiceJoinRes
   const { active, mutedUntil } = await getSenderState(user.userId);
   if (!active) return { ok: false, reason: "suspended" };
   if (mutedUntil) return { ok: false, reason: "muted" };
+  // One call at a time (dmCall.ts checks the same the other way round).
+  if (isInDmCall(user.userId)) return { ok: false, reason: "on_call" };
 
   let call = state.call;
   const existing = call?.members.get(user.userId);

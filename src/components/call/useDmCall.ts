@@ -34,6 +34,8 @@ export interface DmCallView {
 const IDLE: DmCallView = { phase: "idle", peer: null, muted: false, peerMuted: false, connectedAt: null, endText: null };
 const ACK_TIMEOUT_MS = 10_000;
 const END_SCREEN_MS = 2_500;
+/** Answered, but no audio after this long → give up instead of "Connecting…" forever. */
+const CONNECT_TIMEOUT_MS = 30_000;
 
 const START_ERRORS: Record<string, string> = {
   not_allowed: "Calls aren't available in this chat.",
@@ -88,6 +90,10 @@ function getMic(): Promise<MediaStream> {
   });
 }
 
+function stopStream(stream: MediaStream): void {
+  stream.getTracks().forEach((t) => t.stop());
+}
+
 interface WakeLockLike {
   release: () => Promise<void>;
 }
@@ -126,6 +132,11 @@ export function useDmCall(socket: Socket | null): DmCallApi {
   const endTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wakeLockRef = useRef<WakeLockLike | null>(null);
   const earlyAcceptRef = useRef<string | null>(null);
+  const connectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Goes up when a call starts, is answered or ends. start() and accept() wait
+  // for the mic prompt and the server; if this changed meanwhile, their call is
+  // over and they must clean up after themselves instead of carrying on.
+  const attemptRef = useRef(0);
 
   // ------------------------------------------------------------ sounds
 
@@ -178,6 +189,8 @@ export function useDmCall(socket: Socket | null): DmCallApi {
 
   const cleanupMedia = useCallback(() => {
     stopTone();
+    if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
+    connectTimerRef.current = null;
     const pc = pcRef.current;
     pcRef.current = null;
     if (pc) {
@@ -187,7 +200,7 @@ export function useDmCall(socket: Socket | null): DmCallApi {
       pc.close();
     }
     pendingIceRef.current = [];
-    streamRef.current?.getTracks().forEach((t) => t.stop());
+    if (streamRef.current) stopStream(streamRef.current);
     streamRef.current = null;
     if (audioRef.current) {
       audioRef.current.srcObject = null;
@@ -201,6 +214,7 @@ export function useDmCall(socket: Socket | null): DmCallApi {
   /** Back to idle, optionally after showing `endText` for a moment. */
   const finish = useCallback(
     (endText: string | null) => {
+      attemptRef.current += 1;
       cleanupMedia();
       callIdRef.current = null;
       earlyAcceptRef.current = null;
@@ -225,6 +239,21 @@ export function useDmCall(socket: Socket | null): DmCallApi {
     const callId = callIdRef.current;
     if (callId) socketRef.current?.emit("dmcall:signal", { callId, data });
   }, []);
+
+  const giveUpConnecting = useCallback(() => {
+    const callId = callIdRef.current;
+    if (callId) socketRef.current?.emit("dmcall:hangup", { callId });
+    finish("Couldn't connect the call");
+  }, [finish]);
+
+  /** Call once the call is answered; cleared when audio connects or the call ends. */
+  const startConnectTimer = useCallback(() => {
+    if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
+    connectTimerRef.current = setTimeout(() => {
+      connectTimerRef.current = null;
+      if (viewRef.current.phase === "connecting") giveUpConnecting();
+    }, CONNECT_TIMEOUT_MS);
+  }, [giveUpConnecting]);
 
   const createPeer = useCallback((): RTCPeerConnection => {
     const pc = new RTCPeerConnection({ iceServers: iceRef.current });
@@ -258,6 +287,8 @@ export function useDmCall(socket: Socket | null): DmCallApi {
       if (pcRef.current !== pc) return;
       const s = pc.iceConnectionState;
       if ((s === "connected" || s === "completed") && viewRef.current.phase === "connecting") {
+        if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
+        connectTimerRef.current = null;
         update({ phase: "active", connectedAt: Date.now() });
         const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<WakeLockLike> } };
         nav.wakeLock
@@ -265,13 +296,11 @@ export function useDmCall(socket: Socket | null): DmCallApi {
           .then((l) => (wakeLockRef.current = l))
           .catch(() => {});
       } else if (s === "failed") {
-        const callId = callIdRef.current;
-        if (callId) socketRef.current?.emit("dmcall:hangup", { callId });
-        finish("Couldn't connect the call");
+        giveUpConnecting();
       }
     };
     return pc;
-  }, [finish, sendSignal, update]);
+  }, [giveUpConnecting, sendSignal, update]);
 
   const flushIce = useCallback(async (pc: RTCPeerConnection) => {
     for (const c of pendingIceRef.current.splice(0)) await pc.addIceCandidate(c).catch(() => {});
@@ -280,6 +309,7 @@ export function useDmCall(socket: Socket | null): DmCallApi {
   const sendOffer = useCallback(async () => {
     update({ phase: "connecting" });
     stopTone();
+    startConnectTimer();
     const pc = createPeer();
     try {
       const offer = await pc.createOffer();
@@ -289,7 +319,7 @@ export function useDmCall(socket: Socket | null): DmCallApi {
     } catch (err) {
       console.error("[dmcall] offer failed:", err);
     }
-  }, [createPeer, sendSignal, stopTone, update]);
+  }, [createPeer, sendSignal, startConnectTimer, stopTone, update]);
 
   // ------------------------------------------------------------ actions
 
@@ -301,27 +331,42 @@ export function useDmCall(socket: Socket | null): DmCallApi {
       if (!s?.connected) return "You're offline. Check your internet and try again.";
       if (endTimerRef.current) clearTimeout(endTimerRef.current);
 
+      const attempt = ++attemptRef.current;
+      const cancelled = () => attemptRef.current !== attempt;
       iAmCallerRef.current = true;
       update({ ...IDLE, phase: "outgoing", peer });
       try {
-        streamRef.current = await getMic();
+        const stream = await getMic();
+        if (cancelled()) {
+          stopStream(stream); // End was tapped while the mic prompt was open
+          return null;
+        }
+        streamRef.current = stream;
       } catch (err) {
+        if (cancelled()) return null;
         finish(null);
         return micErrorMessage(err);
       }
       startTone("ringback"); // inside the tap's async chain; usually allowed to play
 
-      let res: DmCallStartResult;
-      try {
-        res = (await s.timeout(ACK_TIMEOUT_MS).emitWithAck("dmcall:start", { toUserId: peer.userId })) as DmCallStartResult;
-      } catch {
+      // null = no answer in time. Listens on after that: if the server does
+      // start a call we've given up on, it has to stop ringing the other person.
+      const res = await new Promise<DmCallStartResult | null>((resolve) => {
+        const timer = setTimeout(() => resolve(null), ACK_TIMEOUT_MS);
+        s.emit("dmcall:start", { toUserId: peer.userId }, (r: DmCallStartResult) => {
+          if (r?.ok && cancelled()) s.emit("dmcall:hangup", { callId: r.callId });
+          clearTimeout(timer);
+          resolve(r);
+        });
+      });
+      if (cancelled()) return null;
+      if (!res) {
         finish(null);
         return "The server didn't answer. Check your internet and try again.";
       }
-      if ((viewRef.current.phase as DmCallPhase) !== "outgoing") return null; // cancelled meanwhile
-      if (!res?.ok) {
+      if (!res.ok) {
         finish(null);
-        return START_ERRORS[res?.reason ?? "error"] ?? START_ERRORS.error;
+        return START_ERRORS[res.reason] ?? START_ERRORS.error;
       }
       callIdRef.current = res.callId;
       iceRef.current = res.iceServers;
@@ -341,27 +386,38 @@ export function useDmCall(socket: Socket | null): DmCallApi {
       return "Voice calls don't work in this browser. Try Chrome on Android or Safari on iPhone.";
     }
     stopTone();
+    const attempt = ++attemptRef.current;
+    const ended = () => attemptRef.current !== attempt;
     update({ phase: "connecting" });
     try {
-      streamRef.current = await getMic();
+      const stream = await getMic();
+      if (ended()) {
+        stopStream(stream); // the call ended while the mic prompt was open
+        return null;
+      }
+      streamRef.current = stream;
     } catch (err) {
+      if (ended()) return null;
       s.emit("dmcall:decline", { callId });
       finish(null);
       return micErrorMessage(err);
     }
-    if (callIdRef.current !== callId) return null; // it ended while the mic was starting
     // Ready BEFORE accepting: the caller's offer follows the accept at once.
     createPeer();
     let res: DmCallAcceptResult;
     try {
       res = (await s.timeout(ACK_TIMEOUT_MS).emitWithAck("dmcall:accept", { callId })) as DmCallAcceptResult;
     } catch {
+      if (ended()) return null;
+      s.emit("dmcall:hangup", { callId }); // in case it did go through
       finish(null);
       return "The server didn't answer. Check your internet and try again.";
     }
-    if (!res?.ok && callIdRef.current === callId) finish("Call ended");
+    if (ended()) return null;
+    if (!res?.ok) finish("Call ended");
+    else if ((viewRef.current.phase as DmCallPhase) === "connecting") startConnectTimer();
     return null;
-  }, [createPeer, finish, stopTone, update]);
+  }, [createPeer, finish, startConnectTimer, stopTone, update]);
 
   const decline = useCallback(() => {
     const callId = callIdRef.current;
@@ -486,6 +542,7 @@ export function useDmCall(socket: Socket | null): DmCallApi {
     () => () => {
       const callId = callIdRef.current;
       if (callId) socketRef.current?.emit("dmcall:hangup", { callId });
+      attemptRef.current += 1;
       cleanupMedia();
       if (endTimerRef.current) clearTimeout(endTimerRef.current);
     },
