@@ -105,11 +105,29 @@ export function appendUnique<T extends { _id: string }>(list: T[], message: T): 
   return list.some((m) => m._id === message._id) ? list : [...list, message];
 }
 
-/** Appends a newer page (e.g. after a reconnect), dropping anything already present. */
-export function appendManyUnique<T extends { _id: string }>(list: T[], newer: T[]): T[] {
-  const existing = new Set(list.map((m) => m._id));
-  const fresh = newer.filter((m) => !existing.has(m._id));
-  return fresh.length ? [...list, ...fresh] : list;
+/**
+ * After a reconnect: is there a hole between the last message on screen and
+ * the newest page from the server? (More arrived meanwhile than fit in it.)
+ * `lastKnownId` must be from the moment of reconnecting, before live messages
+ * start coming in again.
+ */
+export function hasCatchUpGap(page: { _id: string }[], hasMore: boolean, lastKnownId: string | null): boolean {
+  return hasMore && page.length > 0 && (lastKnownId === null || page[0]._id > lastKnownId);
+}
+
+/**
+ * Adds the newest page to the list after a reconnect, in order (ids sort by
+ * time, and a live message can land before the ones that were missed).
+ * With a hole, the old history is dropped: "Load earlier messages" then
+ * continues from the page's own cursor, so nothing is skipped.
+ */
+export function mergeCatchUp<T extends { _id: string }>(list: T[], page: T[], gap: boolean): T[] {
+  const newest = page[page.length - 1]?._id ?? "";
+  const keep = gap ? list.filter((m) => m._id > newest) : list;
+  const existing = new Set(keep.map((m) => m._id));
+  const fresh = page.filter((m) => !existing.has(m._id));
+  if (!gap && fresh.length === 0) return list;
+  return [...keep, ...fresh].sort((a, b) => (a._id < b._id ? -1 : a._id > b._id ? 1 : 0));
 }
 
 /** Prepends an older page, dropping anything already present. */

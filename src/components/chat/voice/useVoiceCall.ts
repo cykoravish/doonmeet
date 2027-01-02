@@ -75,6 +75,7 @@ const JOIN_ERRORS: Record<string, string> = {
   muted: "You're muted in the public chat right now, so you can't join calls.",
   suspended: "Your account can't join calls.",
   slow_down: "Too many tries — wait a minute and try again.",
+  on_call: "You're already on another call. End it first, then join.",
   error: "Couldn't join the call. Please try again.",
 };
 

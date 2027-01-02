@@ -29,7 +29,7 @@ export interface VoiceStateEvent {
   call: VoiceCallPublic | null;
 }
 
-export type VoiceJoinError = "full" | "muted" | "suspended" | "slow_down" | "error";
+export type VoiceJoinError = "full" | "muted" | "suspended" | "slow_down" | "on_call" | "error";
 
 export type VoiceJoinResult =
   | {

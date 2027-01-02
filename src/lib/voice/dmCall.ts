@@ -20,6 +20,7 @@ import { isRateLimited } from "@/lib/rateLimitStore";
 import { getSenderState, isBlockedEitherWay } from "@/lib/safety";
 import { sendPushToUser } from "@/lib/push";
 import { ensureConversation, sendServerDm } from "@/lib/serverDm";
+import { dmCallState, isInDmCall, type DmCall } from "./dmCallState";
 import { cleanSignal, iceServersFor, isInGlobalCall } from "./engine";
 import {
   DM_CALL_RING_MS,
@@ -36,30 +37,7 @@ const START_LIMIT = { keyPrefix: "dmcall_start", windowMs: 10 * 60_000, max: 3 }
 const SIGNAL_LIMIT = { keyPrefix: "dmcall_signal", windowMs: 60_000, max: 400 };
 const ACTION_LIMIT = { keyPrefix: "dmcall_action", windowMs: 60_000, max: 40 };
 
-interface DmCall {
-  id: string;
-  caller: DmCallParty;
-  callee: DmCallParty;
-  callerSocketId: string;
-  calleeSocketId: string | null; // set when answered
-  status: "ringing" | "active";
-  conversationId: string;
-  ringTimer: ReturnType<typeof setTimeout> | null;
-}
-
-interface DmCallState {
-  io: SocketServer | null;
-  calls: Map<string, DmCall>;
-  byUser: Map<string, string>; // userId → callId (both sides)
-}
-
-// One state per process, shared with Next's own copy of this module.
-const shared = globalThis as typeof globalThis & { __doonDmCall?: DmCallState };
-const state: DmCallState = (shared.__doonDmCall ??= { io: null, calls: new Map(), byUser: new Map() });
-
-export function isInDmCall(userId: string): boolean {
-  return state.byUser.has(userId);
-}
+const state = dmCallState;
 
 function endCall(call: DmCall, reason: DmCallEndReason): void {
   if (!state.calls.has(call.id)) return; // already ended
@@ -113,7 +91,9 @@ async function start(socket: Socket, me: DmCallParty, toUserId: unknown): Promis
 
   const conversationId = await ensureConversation(me.userId, toUserId);
   if (!conversationId) return { ok: false, reason: "error" };
-  if (isInDmCall(toUserId) || isInDmCall(me.userId)) return { ok: false, reason: "busy" };
+  // Again after that await: either of them may have got on a call meanwhile.
+  if (isInDmCall(toUserId) || isInGlobalCall(toUserId)) return { ok: false, reason: "busy" };
+  if (isInDmCall(me.userId) || isInGlobalCall(me.userId)) return { ok: false, reason: "self_busy" };
 
   const callee: DmCallParty = { userId: toUserId, name: other.name, avatar: other.avatar ?? null };
   const call: DmCall = {
@@ -217,12 +197,14 @@ export function registerDmCallSocket(socket: Socket, me: DmCallParty): void {
     if (call && call.callee.userId === me.userId && call.status === "ringing") endCall(call, "declined");
   });
 
-  // Either side ends it: before an answer that's the caller cancelling.
+  // Either side ends it. Before an answer that's the caller cancelling, or the
+  // callee changing their mind after tapping Answer (mic prompt still open).
   socket.on("dmcall:hangup", (data: { callId?: unknown }) => {
     const call = callFor(data?.callId, me.userId);
     if (!call) return;
     if (call.status === "ringing") {
       if (socket.id === call.callerSocketId) endCall(call, "cancelled");
+      else if (me.userId === call.callee.userId) endCall(call, "declined");
       return;
     }
     if (peerSocketOf(call, socket.id) !== null) endCall(call, "hangup");

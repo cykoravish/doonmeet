@@ -25,7 +25,7 @@ import ShareProfileSheet from "./ShareProfileSheet";
 import Avatar from "@/components/ui/Avatar";
 import IconButton from "@/components/ui/IconButton";
 import PhotoViewButton from "@/components/ui/PhotoViewButton";
-import { appendManyUnique, appendUnique, buildChatRows, groupRowsByDay, prependUnique } from "./chatUtils";
+import { appendUnique, buildChatRows, groupRowsByDay, hasCatchUpGap, mergeCatchUp, prependUnique } from "./chatUtils";
 import { useChatScroll } from "./useChatScroll";
 import { DayDivider, JumpToLatestButton, TypingBubble } from "./ChatListParts";
 import SafetySheet from "@/components/safety/SafetySheet";
@@ -306,13 +306,21 @@ export default function DMChatWindow({
     // Back from a dropped connection (or the hidden-tab idle disconnect):
     // pick up the messages that arrived meanwhile.
     const stopCatchUp = onReconnected(socket, () => {
+      const lastKnownId = messagesRef.current.at(-1)?._id ?? null;
       fetch(`/api/conversations/${conversationId}/messages?limit=30`)
         .then((r) => r.json())
         .then((d) => {
           const latest: DMMessage[] = d.messages ?? [];
           if (latest.length === 0) return;
-          latestIdRef.current = latest[latest.length - 1]._id;
-          setMessages((prev) => appendManyUnique(prev, latest));
+          const newest = latest[latest.length - 1]._id;
+          // A live message may have beaten this fetch — keep the newer id.
+          if (!latestIdRef.current || newest > latestIdRef.current) latestIdRef.current = newest;
+          const gap = hasCatchUpGap(latest, !!d.hasMore, lastKnownId);
+          setMessages((prev) => mergeCatchUp(prev, latest, gap));
+          if (gap) {
+            setHasMore(true);
+            setNextCursor(d.nextCursor ?? null);
+          }
         })
         .catch(() => {});
     });

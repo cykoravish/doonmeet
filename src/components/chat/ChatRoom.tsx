@@ -10,7 +10,7 @@ import QuizPanel from "./quiz/QuizPanel";
 import VoiceCallBar from "./voice/VoiceCallBar";
 import VoiceJoinSheet from "./voice/VoiceJoinSheet";
 import type { VoiceCall } from "./voice/useVoiceCall";
-import { appendManyUnique, appendUnique, buildChatRows, groupRowsByDay, prependUnique } from "./chatUtils";
+import { appendUnique, buildChatRows, groupRowsByDay, hasCatchUpGap, mergeCatchUp, prependUnique } from "./chatUtils";
 import { DayDivider, JumpToLatestButton } from "./ChatListParts";
 import { useChatScroll } from "./useChatScroll";
 import { useToast } from "@/providers/toast-provider";
@@ -186,9 +186,19 @@ export default function ChatRoom({ currentUser, onStartDm, about, voice }: ChatR
     // Back from a dropped connection (or the hidden-tab idle disconnect):
     // pick up the messages that arrived meanwhile.
     const stopCatchUp = onReconnected(socket, () => {
+      const lastKnownId = messagesRef.current.at(-1)?._id ?? null;
       fetch(`/api/room-messages?limit=${INITIAL_MESSAGES}`)
         .then((r) => r.json())
-        .then((d) => setMessages((prev) => appendManyUnique(prev, d.messages ?? [])))
+        .then((d) => {
+          const latest: Message[] = d.messages ?? [];
+          if (latest.length === 0) return;
+          const gap = hasCatchUpGap(latest, !!d.hasMore, lastKnownId);
+          setMessages((prev) => mergeCatchUp(prev, latest, gap));
+          if (gap) {
+            setHasMore(true);
+            setNextCursor(d.nextCursor ?? null);
+          }
+        })
         .catch(() => {});
     });
 

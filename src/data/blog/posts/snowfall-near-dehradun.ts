@@ -16,13 +16,15 @@ import type { BlogPost } from "../types";
 // - Status re-checked 2026-12-31: no confirmed snow in Mussoorie or Dhanaulti
 //   (Himalaya Shelter, 29 Dec; Starfish Homestays, 22 Dec), none found for
 //   Chakrata. High peaks white as seen from Mussoorie: Amar Ujala 14 Dec 2026.
+// - Status re-checked 2027-01-02: still none reported in Mussoorie, Landour,
+//   Dhanaulti or Surkanda Devi (Suzu Travels, 2 Jan); none found for Chakrata.
 // - Search Console, Dec 2026: people who click want the nearest place and
 //   whether it has snowed yet, so the title and the first sections say that.
 // Left out on purpose: weather forecasts (they go stale and disagreed), the
 // Landour registration website (sources disagree on the address), Dhanaulti's
 // distance from Dehradun (61-74 km) and Nag Tibba permit details.
 //
-// UPDATE the "This winter so far" section when the first snow falls.
+// UPDATE the "Has it snowed near Dehradun yet?" section when the first snow falls.
 const post: BlogPost = {
   slug: "snowfall-near-dehradun",
   title: "Does It Snow in Dehradun? Where to Find Snowfall Nearby",
@@ -43,7 +45,7 @@ const post: BlogPost = {
   ],
   category: "Day trips",
   publishedAt: "2026-12-05",
-  updatedAt: "2026-12-31",
+  updatedAt: "2027-01-02",
   image: {
     src: "/images/blog/snowfall-near-dehradun.webp",
     alt: "Snow-covered Mussoorie and Landour on a clear winter morning, with the plains far below",
@@ -64,9 +66,9 @@ const post: BlogPost = {
     {
       heading: "Has it snowed near Dehradun yet? Winter 2026-27",
       blocks: [
-        "**Not yet, as far as we can tell.** As of 31 December 2026, we haven't found a confirmed report of snow in Mussoorie, Dhanaulti or Chakrata this season. That's not strange. Last winter, all three had to wait until 23 January 2026 for their first snow. The winter before that, Mussoorie got it early, on 9 December.",
-        "Seen photos of white mountains from Mussoorie this month? On a clear day, that's the high Himalayan peaks far behind the town, not snow in the town itself.",
-        "So if you've booked for New Year, go for the hills and the bonfire, and treat snow as a bonus. If snow is the whole point of your trip, keep your dates loose and aim for the second half of January. For the city itself, see [Dehradun weather by month](/blog/dehradun-weather-by-month).",
+        "**Not yet, as far as we can tell.** As of 2 January 2027, we haven't found a confirmed report of snow in Mussoorie, Dhanaulti or Chakrata this season. That's not strange. Last winter, all three had to wait until 23 January 2026 for their first snow. The winter before that, Mussoorie got it early, on 9 December.",
+        "Seen photos of white mountains from Mussoorie this winter? On a clear day, that's the high Himalayan peaks far behind the town, not snow in the town itself.",
+        "So if you're going up in the next few days, go for the hills and the bonfire, and treat snow as a bonus. If snow is the whole point of your trip, keep your dates loose and aim for the second half of January. For the city itself, see [Dehradun weather by month](/blog/dehradun-weather-by-month).",
       ],
     },
     {
